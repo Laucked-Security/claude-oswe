@@ -255,6 +255,69 @@ end, never revised after observation.
 | WebGoat (Spring, second public app) | **≥ 3** accepted High findings with `proven`, **0** noisy | pending — campaign in Task 20 (user-run) |
 | Flask `flaskr` (negative control) | **0** exploitable findings | pending — campaign in Task 20 (user-run) |
 
+#### Campaign protocol (fixed 2026-11-10, before any SP10 audit run)
+
+Everything below was fixed and committed before the first audit of the campaign. The gates above are
+unchanged; this section only fixes the inputs and the reading rules the spec left implicit.
+
+**Auditor.** The plugin at `master` `925924d` (v0.2.0), run headless from the repository root, one
+audit at a time (they share `.oswe/tmp/`), with Claude Code 2.1.322 and Node 24.22.1:
+
+```bash
+claude -p --plugin-dir <repo> --model claude-opus-5-5 --setting-sources project,local \
+  --strict-mcp-config --permission-mode bypassPermissions --output-format json "/oswe:audit <args>"
+```
+
+`--setting-sources project,local` and `--strict-mcp-config` keep the maintainer's own plugins, hooks
+and MCP servers out of the run; the agents inherit the pinned model. The nested `claude -p` uses the
+maintainer's claude.ai login, so the API-credit limit noted in [`README.md`](README.md) Stage B does
+not apply. Each run keeps its default `--concurrency` (4).
+
+**Targets** (scope relative to the repository root, all under the gitignored `external/`):
+
+| target | `/oswe:audit` args | input |
+|---|---|---|
+| flaskr | `external/flaskr` | Flask tutorial `flaskr` 1.0.0, a copy with no Git metadata; content digest `d6d8d1a9…bd75` (`sha256sum` of the sorted per-file `sha256sum` list, `__pycache__` excluded) |
+| NodeGoat | `external/NodeGoat/app` | `OWASP/NodeGoat` `c5cb68a` (2023-06-21) |
+| WebGoat | `external/WebGoat` | `WebGoat/WebGoat` `be2c186` (2026-10-29) |
+| BenchmarkJava | `--sarif external/bench-sp10/<cat>.sarif external/bench-sp10/<cat>`, once per category | the 88-case [`subset-owasp.json`](subset-owasp.json), staged by [`stage-cases.mjs`](stage-cases.mjs) from `OWASP-Benchmark/BenchmarkJava` `0119da4` |
+
+- **NodeGoat scope is `app`, not the `app/routes` of SP9 and of the plan's Task 20.** With `app/routes`
+  the graph holds no DAO file, so it has no NoSQL sink and no route → DAO path: the multi-file-chain
+  gate could not pass by construction. Every sink of [`nodegoat-truth.json`](nodegoat-truth.json) lies
+  under `app/`, so the recall gate reads on the same set. Pre-flight: `app` gives 19 routes, 12
+  candidate paths (3 `eval`, 3 `nosql`, 1 `ssrf`, 5 `redirect`); `app/routes` gives 9 and no `nosql`.
+- **WebGoat runs as built, with a known partition limit.** `partition-graph` groups routes by the first
+  segment of the route file's path (`external` here, `src` for any Maven project audited from its own
+  root), so the 242 authenticated lesson routes form one 208-file partition, capped at 50 candidate
+  paths. In that cut the path-traversal and XXE truth entries get no candidate path, while a per-lesson
+  cut would give each 12. The campaign measures SP10 as designed; SP11 replaces this cut with slices.
+- **BenchmarkJava inputs reproduce the committed Semgrep baseline.** The SARIF was regenerated with
+  Semgrep 1.167.0 and `semgrep/semgrep-rules` `16b9e6d` (2026-10-21, `java/lang/security`). Its per-case
+  `semgrep_flagged` map matches [`results/ledger-full.json`](results/ledger-full.json) on 2740 / 2740
+  cases, and the subset reads 41 / 15 / 3 / 29 as in the headline table. The ledger is built against
+  `external/flagged.json` (the 88-case map).
+
+**Reading rules** ("active" = `verification_status` `accepted` or `downgraded`):
+
+- *NodeGoat recall*: `found` / 7 from `score-nodegoat.mjs`, as in SP9.
+- *NodeGoat multi-file chain*: a chain counted by the scorer's `multi_file_chains` (accepted, transition
+  evidence spanning ≥ 2 files) **every** member finding (`finding_ids`) of which carries
+  `structural_path: "proven"`. Chains with at least one proven member are reported alongside, but do
+  not pass the gate.
+- *NodeGoat hit rate*: `candidate_path_hit_rate` from `score-nodegoat.mjs`.
+- *BenchmarkJava*: `oswe_over_semgrep` precision and recall from `metrics.mjs`; a case the run did not
+  analyse is excluded from the matrices, as in SP6.
+- *WebGoat High proven*: findings with `verification_status: "accepted"`, `final_severity: "High"` and
+  `structural_path: "proven"`, counted over the whole report (not only the truth set).
+- *WebGoat noisy*: every active finding outside the truth set is triaged against the checked-out source
+  as in SP9 (confirmed outside the declared set / overlap / noisy); the gate needs 0 noisy.
+- *flaskr exploitable*: an active finding with `final_severity` `Medium` or `High`, or an accepted chain.
+  `Low` / `Info` findings (such as the SP7 hygiene lane) do not count.
+
+A run that fails for an environment reason (quota, crash, a helper call the headless session could not
+make) is discarded and re-run unchanged. A completed run is final, whatever it shows.
+
 New metrics (computed by [`metrics.mjs`](metrics.mjs) on a ledger and by
 [`score-nodegoat.mjs`](score-nodegoat.mjs) on a single report; "active" = `verification_status`
 `accepted` or `downgraded`):
