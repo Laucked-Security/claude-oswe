@@ -1,0 +1,75 @@
+{
+  "ok": true,
+  "error": null,
+  "semgrep_raw": {
+    "tp": 41,
+    "fp": 15,
+    "fn": 3,
+    "tn": 29,
+    "precision": 0.7321428571428571,
+    "recall": 0.9318181818181818,
+    "fpr": 0.3409090909090909,
+    "youden": 0.5909090909090908
+  },
+  "oswe_over_semgrep": {
+    "tp": 41,
+    "fp": 0,
+    "fn": 0,
+    "tn": 15,
+    "precision": 1,
+    "recall": 1,
+    "fpr": 0,
+    "youden": 1
+  },
+  "hybrid": {
+    "tp": 44,
+    "fp": 0,
+    "fn": 0,
+    "tn": 44,
+    "precision": 1,
+    "recall": 1,
+    "fpr": 0,
+    "youden": 1
+  },
+  "excluded": {
+    "inconclusive": 0,
+    "not_analyzed": 0,
+    "not_covered": 0
+  },
+  "deltas": {
+    "fp_refuted": 15,
+    "recall_cost": 0,
+    "fn_recovered": 3
+  },
+  "cwe_mismatches": 0,
+  "total": 88,
+  "quality": {
+    "finding_proof_complete_rate": 1,
+    "chain_proof_complete_rate": 1,
+    "ce_resolved_rate": 1,
+    "independent_discovery_rate": 0.06818181818181818,
+    "attempted_real_share": 1,
+    "real_not_found": 0,
+    "covered_fn": 0,
+    "structural_fn": 0,
+    "structural_fn_share": null,
+    "attempted_per_category": {
+      "pathtraver": 4,
+      "hash": 4,
+      "trustbound": 4,
+      "crypto": 4,
+      "cmdi": 4,
+      "sqli": 4,
+      "ldapi": 4,
+      "xss": 4,
+      "weakrand": 4,
+      "securecookie": 4,
+      "xpathi": 4
+    },
+    "min_attempted_per_category": 4,
+    "hygiene_findings": 0,
+    "structural_proof_rate": 1,
+    "candidate_path_hit_rate": 0.47058823529411764,
+    "call_resolution_ratio": 0.20480726628267612
+  }
+}

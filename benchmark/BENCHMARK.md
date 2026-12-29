@@ -251,7 +251,7 @@ end, never revised after observation.
 | NodeGoat — declared-set recall | stays **7/7** | **fail** — 3 / 7 (the other four were reported but never verified) |
 | NodeGoat — accepted multi-file chains | **≥ 1** with `structural_path: proven` | **pass** — 1 (`CHAIN-1`, 3 files, both members `proven`) |
 | NodeGoat — `candidate_path_hit_rate` | **≥ 0.60** | **pass** — 0.625 |
-| OWASP BenchmarkJava (88-case stratified sample) | precision stays **1.000**, recall **≥ 0.98** | pending — 8 of 11 categories run (interim 1.000 / 1.000) |
+| OWASP BenchmarkJava (88-case stratified sample) | precision stays **1.000**, recall **≥ 0.98** | **pass** — 1.000 / 1.000 on 88 / 88 cases |
 | WebGoat (Spring, second public app) | **≥ 3** accepted High findings with `proven`, **0** noisy | **pass** — 30, 0 noisy |
 | Flask `flaskr` (negative control) | **0** exploitable findings | **fail** — 1 (`OSWE-1`, Medium) |
 
@@ -351,13 +351,14 @@ node benchmark/metrics.mjs --ledger external/ledger-sp10.json \
   --truth external/BenchmarkJava/expectedresults-1.2.csv --out benchmark/results/benchmarkjava-sp10.json
 ```
 
-#### Gate read (campaign of 2026-11-10)
+#### Gate read (campaign of 2026-11-10, completed 2026-12-29)
 
-**Outcome so far: three gates pass, two fail, one pending.** Every run completed on its first attempt
-(exit code 0, no `is_error`, all five report files written), so none was discarded. After `cmdi`,
-Claude Code stopped the background batch runner because system memory was low. The run in flight
-finished normally, and the remaining runs were started one at a time in the foreground with the same
-command.
+**Outcome: four gates pass, two fail.** Every run completed on its first attempt (exit code 0, no
+`is_error`, all five report files written), so none was discarded. After `cmdi`, Claude Code stopped
+the background batch runner because system memory was low. The run in flight finished normally, and
+the remaining runs were started one at a time in the foreground with the same command. `crypto`,
+`hash` and `trustbound` ran on 2026-12-29 with the pinned Claude Code 2.1.322 (through `npx`), the same
+model and the same inputs; the plugin was still identical to `925924d`.
 
 | run | report (`.oswe/reports/`) | SHA-256 |
 |---|---|---|
@@ -372,7 +373,9 @@ command.
 | BenchmarkJava `xss` | `oswe-report-2026-11-10-1700.json` | `35f40e54f39302d3d900a11955895fe9801747044ab80f68d6fd89fb765f3a2a` |
 | BenchmarkJava `weakrand` | `oswe-report-2026-11-10-1705.json` | `3d413816f3485db69f9e31ee67b0e3eb8babfe3d0af259ca9e57d6be310bc248` |
 | BenchmarkJava `securecookie` | `oswe-report-2026-11-10-1730.json` | `80e18b228342c3c934aa3c17395aec260b7ebe6c55959374a92e8afae26ae40f` |
-| BenchmarkJava `crypto`, `hash`, `trustbound` | pending | |
+| BenchmarkJava `crypto` | `oswe-report-2026-12-29-1718.json` | `c9ffbb1ba96f80b21fa6e2d55705754652ccc93674f6f3187e4dd76d40c459aa` |
+| BenchmarkJava `hash` | `oswe-report-2026-12-29-1722.json` | `abfc1b19d53682225c17474b5b1d01c016d144614b0a8951fecd4e868359b5d8` |
+| BenchmarkJava `trustbound` | `oswe-report-2026-12-29-1726.json` | `914e7aa35e6eac892eee83c5e00962f7287f756a517acca439795f78da1acb89` |
 
 **NodeGoat** ([`results/nodegoat-sp10.json`](results/nodegoat-sp10.json)). The recall gate fails; the
 two graph gates pass.
@@ -437,10 +440,23 @@ correctly; the Flask tutorial itself tells deployers to replace the key. The oth
 (`OSWE-2` Low, `OSWE-3` Info, `OSWE-4` CSRF Medium) are `not-requested` and do not count. The README's
 earlier "0 exploitable findings" on flaskr is not reproduced.
 
-**BenchmarkJava (interim, 8 of 11 categories).** `oswe_over_semgrep` reads 32 tp / 0 fp / 0 fn / 15 tn
-(precision 1.000, recall 1.000): every Semgrep false positive in these categories (15) was refuted and
-no true lead was lost. `crypto`, `hash` and `trustbound` (24 cases: 9 flagged, 15 not) are not run yet
-and are excluded. The gate is read once they are.
+**BenchmarkJava** ([`results/benchmarkjava-sp10.json`](results/benchmarkjava-sp10.json)). Passes, on all
+88 cases with none excluded.
+
+| matrix | tp | fp | fn | tn | precision | recall |
+|---|---|---|---|---|---|---|
+| Semgrep alone | 41 | 15 | 3 | 29 | 0.732 | 0.932 |
+| **oswe over Semgrep** (gate) | 41 | 0 | 0 | 15 | **1.000** | **1.000** |
+| hybrid | 44 | 0 | 0 | 44 | 1.000 | 1.000 |
+
+- All 15 Semgrep false positives were refuted and no true lead was lost. The three cases Semgrep missed
+  were found independently: `00003` and `00029` (`hash`), `00004` (`trustbound`).
+- These matrices read the analyzer's lead adjudications; a verifier rejection would turn a promoted lead
+  into a refuted one. In six categories (`xss`, `weakrand`, `securecookie`, `crypto`, `hash`, `trustbound`)
+  no finding reached the verifier: all are `Medium` or `Low`, so `not-requested`.
+- The four `trustbound` hygiene findings are listed in the report as unverified, and `hygiene_findings`
+  reads 0 because it counts accepted findings only.
+- `structural_proof_rate` 1.000, `candidate_path_hit_rate` 0.471, `call_resolution_ratio` 0.205.
 
 **Process observations** (not scored):
 
