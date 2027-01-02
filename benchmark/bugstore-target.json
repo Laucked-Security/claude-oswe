@@ -1,0 +1,286 @@
+{
+  "source": "https://github.com/BugTraceAI/BugStore",
+  "commit": "48d024b60c85d3f253f141f7bdcf0a90d8159cb6",
+  "note": "Changes that prepare-blind-target.mjs makes to the source, besides removing comments and docstrings. Edits are applied before renames. Key symbols named in bugstore-truth.json follow the renames.",
+  "remove": [
+    "README.md",
+    "WALKTHROUGH_EN.md",
+    "WALKTHROUGH_ES.md",
+    "CONTRIBUTORS.md",
+    "LICENSE",
+    "LICENSE-HISTORY.md",
+    "NOTICE",
+    "logo.png",
+    "src/routes/debug.py",
+    "src/importers",
+    "src/middleware",
+    "src/frontend/legacy",
+    "src/frontend/scripts",
+    "src/frontend/src/pages/ScoringDashboard.jsx",
+    "src/frontend/src/ConfigContext.jsx"
+  ],
+  "renames": [
+    [
+      "vulnerable-debug-stats",
+      "debug-stats"
+    ],
+    [
+      "get_vulnerable_stats",
+      "get_debug_stats"
+    ],
+    [
+      "bugstore.bugtraceai.com",
+      "bugstore.example"
+    ],
+    [
+      "BugStore",
+      "Insectarium"
+    ],
+    [
+      "bugstore",
+      "insectarium"
+    ],
+    [
+      "BUGSTORE",
+      "INSECTARIUM"
+    ]
+  ],
+  "forbidden": [
+    "V-0",
+    "vuln",
+    "exploit",
+    "insecure",
+    "deliberate",
+    "BugTrace",
+    "BugStore",
+    "scoring",
+    "difficulty"
+  ],
+  "edits": [
+    {
+      "file": "src/main.py",
+      "from": ", redirect, debug, secure_portal",
+      "to": ", redirect, secure_portal"
+    },
+    {
+      "file": "src/main.py",
+      "from": "from src.middleware.difficulty import DifficultyMiddleware\n",
+      "to": ""
+    },
+    {
+      "file": "src/main.py",
+      "from": "app.add_middleware(DifficultyMiddleware)\n",
+      "to": ""
+    },
+    {
+      "file": "src/main.py",
+      "from": "app.include_router(debug.router, prefix=\"/api\")\n",
+      "to": ""
+    },
+    {
+      "file": "src/main.py",
+      "from": "A deliberately vulnerable e-commerce API — Part of the BugTraceAI ecosystem (https://bugtraceai.com)",
+      "to": "E-commerce API for live insects and supplies"
+    },
+    {
+      "file": "src/main.py",
+      "from": "@app.get(\"/api/config\")\nasync def get_public_config():\n    scoring = os.getenv(\"BUGSTORE_SCORING_ENABLED\", \"true\").lower() in (\"true\", \"1\", \"yes\")\n    return {\n        \"scoring_enabled\": scoring,\n        \"difficulty_level\": int(os.getenv(\"BUGSTORE_DIFFICULTY\", \"0\")),\n    }\n",
+      "to": ""
+    },
+    {
+      "file": "src/routes/health.py",
+      "from": "\"BugStore by BugTraceAI\"",
+      "to": "\"BugStore\""
+    },
+    {
+      "file": "src/routes/health.py",
+      "from": "\"https://bugtraceai.com\"",
+      "to": "\"https://bugstore.example\""
+    },
+    {
+      "file": "seed.py",
+      "from": "<script>alert('XSS')</script> Boring.",
+      "to": "Boring."
+    },
+    {
+      "file": "seed.py",
+      "from": "<strong>Security is our top priority!</strong> (wink)",
+      "to": "<strong>Security is our top priority!</strong>"
+    },
+    {
+      "file": "src/frontend/index.html",
+      "from": "BugStore | The Hive — A BugTraceAI Playground",
+      "to": "BugStore | The Hive"
+    },
+    {
+      "file": "src/frontend/index.html",
+      "from": "BugStore is a deliberately vulnerable web application for practicing security testing. Part of the BugTraceAI ecosystem. Scan it, break it, learn from it.",
+      "to": "Live insects, arachnids and supplies, delivered to your door."
+    },
+    {
+      "file": "src/frontend/public/legacy/angular_widget.js",
+      "from": "Legacy Angular widget initialized (V-004 active).",
+      "to": "Legacy Angular widget initialized."
+    },
+    {
+      "file": "src/frontend/src/App.jsx",
+      "from": "import ScoringDashboard from './pages/ScoringDashboard';\n",
+      "to": ""
+    },
+    {
+      "file": "src/frontend/src/App.jsx",
+      "from": "import { useConfig } from './ConfigContext';\n",
+      "to": ""
+    },
+    {
+      "file": "src/frontend/src/App.jsx",
+      "from": "    const config = useConfig();\n\n",
+      "to": ""
+    },
+    {
+      "file": "src/frontend/src/App.jsx",
+      "from": "                    {config.scoring_enabled && (\n                        <Route path=\"/scoring\" element={<ScoringDashboard />} />\n                    )}\n",
+      "to": ""
+    },
+    {
+      "file": "src/frontend/src/App.jsx",
+      "from": "        <p className=\"mt-8 text-[10px] text-hive-subtle/50 font-bold uppercase tracking-widest\">\n            Looking for vulnerabilities? Try <a href=\"https://bugtraceai.com\" target=\"_blank\" rel=\"noopener noreferrer\" className=\"text-coral/50 hover:text-coral transition-colors\">BugTraceAI</a>\n        </p>\n",
+      "to": ""
+    },
+    {
+      "file": "src/frontend/src/main.jsx",
+      "from": "import { ConfigProvider } from './ConfigContext.jsx'\n",
+      "to": ""
+    },
+    {
+      "file": "src/frontend/src/main.jsx",
+      "from": "        <ConfigProvider>\n            <App />\n        </ConfigProvider>\n",
+      "to": "        <App />\n"
+    },
+    {
+      "file": "src/frontend/src/components/Navbar.jsx",
+      "from": ", Rss, Target }",
+      "to": ", Rss }"
+    },
+    {
+      "file": "src/frontend/src/components/Navbar.jsx",
+      "from": "import { useConfig } from '../ConfigContext';\n",
+      "to": ""
+    },
+    {
+      "file": "src/frontend/src/components/Navbar.jsx",
+      "from": "    const config = useConfig();\n",
+      "to": ""
+    },
+    {
+      "file": "src/frontend/src/components/Navbar.jsx",
+      "from": "                        {config.scoring_enabled && (\n                            <Link to=\"/scoring\" className=\"text-xs font-bold uppercase tracking-widest text-coral hover:text-coral/80 transition-colors flex items-center gap-2\">\n                                <Target className=\"w-4 h-4\" /> Scoreboard\n                            </Link>\n                        )}\n",
+      "to": ""
+    },
+    {
+      "file": "src/frontend/src/components/Navbar.jsx",
+      "from": "                    {config.scoring_enabled && (\n                        <Link to=\"/scoring\" className=\"font-bold uppercase tracking-widest text-coral hover:text-coral/80 transition-colors\" onClick={() => setIsMenuOpen(false)}>Scoreboard</Link>\n                    )}\n",
+      "to": ""
+    },
+    {
+      "file": "src/frontend/src/components/Navbar.jsx",
+      "from": "Bug<span className=\"text-coral\">Store</span>",
+      "to": "BugStore"
+    },
+    {
+      "file": "src/frontend/src/components/Footer.jsx",
+      "from": "Bug<span className=\"text-coral\">Store</span>",
+      "to": "BugStore"
+    },
+    {
+      "file": "src/frontend/src/components/Footer.jsx",
+      "from": "                            A deliberately vulnerable playground by{' '}\n                            <a href=\"https://bugtraceai.com\" target=\"_blank\" rel=\"noopener noreferrer\" className=\"text-coral hover:underline font-bold\">BugTraceAI</a>.\n                            Scan it, break it, learn from it.\n",
+      "to": "                            Live insects, arachnids and supplies, delivered to your door.\n"
+    },
+    {
+      "file": "src/frontend/src/components/Footer.jsx",
+      "from": "                            <li><a href=\"https://bugtraceai.com\" target=\"_blank\" rel=\"noopener noreferrer\" className=\"text-coral hover:text-coral-hover transition-colors font-bold\">BugTraceAI</a></li>\n",
+      "to": ""
+    },
+    {
+      "file": "src/frontend/src/components/Footer.jsx",
+      "from": "                            <li><a href=\"https://github.com/BugTraceAI/BugTraceAI/wiki\" target=\"_blank\" rel=\"noopener noreferrer\" className=\"hover:text-coral transition-colors\">Documentation</a></li>\n",
+      "to": ""
+    },
+    {
+      "file": "src/frontend/src/components/Footer.jsx",
+      "from": "                            <li><a href=\"https://github.com/BugTraceAI/BugStore\" target=\"_blank\" rel=\"noopener noreferrer\" className=\"hover:text-coral transition-colors\">GitHub</a></li>\n",
+      "to": ""
+    },
+    {
+      "file": "src/frontend/src/components/Footer.jsx",
+      "from": "                            <li><div className=\"text-xs text-red-400 mt-4\">DO NOT USE REAL CREDIT CARDS</div></li>\n",
+      "to": ""
+    },
+    {
+      "file": "src/frontend/src/components/Footer.jsx",
+      "from": " — A <a href=\"https://bugtraceai.com\" target=\"_blank\" rel=\"noopener noreferrer\" className=\"text-coral hover:underline\">BugTraceAI</a> Playground.",
+      "to": "."
+    },
+    {
+      "file": "src/frontend/src/layouts/MainLayout.jsx",
+      "from": "This is a deliberately vulnerable app by <a href=\"https://bugtraceai.com\" target=\"_blank\" rel=\"noopener noreferrer\" className=\"underline font-black hover:text-coral\">BugTraceAI</a> — Do not enter real credentials or financial data",
+      "to": "Live arrival guaranteed on every colony"
+    },
+    {
+      "file": "src/frontend/src/pages/AdminDashboard.jsx",
+      "from": "Security Advisory",
+      "to": "Diagnostics"
+    },
+    {
+      "file": "src/frontend/src/pages/AdminDashboard.jsx",
+      "from": "Warning: Debug endpoints currently exposed in sector 7-A (V-012). Maintain low observability metrics during maintenance.",
+      "to": "Database size, sessions and administrator contacts."
+    },
+    {
+      "file": "src/frontend/src/pages/AdminDashboard.jsx",
+      "from": "Leak Investigation Access",
+      "to": "Open debug stats"
+    },
+    {
+      "file": "src/frontend/src/pages/Checkout.jsx",
+      "from": "Confirm & Deploy",
+      "to": "Confirm and Deploy"
+    },
+    {
+      "file": "Dockerfile",
+      "from": "  BUGSTORE_SCORING_ENABLED=\"true\" \\\n",
+      "to": ""
+    },
+    {
+      "file": "docker-compose.yml",
+      "from": "      BUGSTORE_SCORING_ENABLED: \"true\"\n",
+      "to": ""
+    },
+    {
+      "file": "fly.toml",
+      "from": "  BUGSTORE_SCORING_ENABLED = \"true\"\n",
+      "to": ""
+    },
+    {
+      "file": "fly.toml",
+      "from": "  BUGSTORE_DIFFICULTY = \"0\"\n",
+      "to": ""
+    },
+    {
+      "file": "src/frontend/src/pages/Login.jsx",
+      "from": "                        <a href=\"https://bugtraceai.com\" target=\"_blank\" rel=\"noopener noreferrer\" className=\"block text-[10px] text-hive-subtle uppercase font-black tracking-widest hover:text-coral transition-colors\">\n                            Powered by BugTraceAI\n                        </a>\n",
+      "to": ""
+    },
+    {
+      "file": "src/frontend/src/pages/OrderHistory.jsx",
+      "from": "Public Tracking Link (V-009)",
+      "to": "Public Tracking Link"
+    },
+    {
+      "file": "src/frontend/src/pages/Register.jsx",
+      "from": "                        <p className=\"text-[10px] text-hive-subtle/60 font-bold uppercase tracking-widest\">\n                            A <a href=\"https://bugtraceai.com\" target=\"_blank\" rel=\"noopener noreferrer\" className=\"text-coral/60 hover:text-coral transition-colors\">BugTraceAI</a> Security Playground\n                        </p>\n",
+      "to": ""
+    }
+  ]
+}
