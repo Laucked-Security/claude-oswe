@@ -824,11 +824,17 @@ function fail(code, message) {
   process.exit(code);
 }
 
+// Once the grammars are loaded the CLI must not call process.exit(): V8 may still be compiling their
+// WebAssembly in the background, and a forced exit then aborts in libuv on Windows (src\win\async.c,
+// UV_HANDLE_CLOSING). Set process.exitCode and let the event loop drain instead.
 function writeOut(outFile, output) {
   try {
     writeFileSync(outFile, JSON.stringify(output, null, 2) + "\n");
+    return true;
   } catch (e) {
-    fail(2, "cannot write --out: " + e.message);
+    process.stderr.write("cannot write --out: " + e.message + "\n");
+    process.exitCode = 2;
+    return false;
   }
 }
 
@@ -864,9 +870,8 @@ async function main(args) {
     digests = { inputDigest: inputDigest(prep), versionDigest: versionDigest(versionFiles(prep.o.vendorDir)) };
     const lookup = cacheLookup({ checkpointDir, helperName: "build-graph", ...digests, requiredPayloadKey: "output" });
     if (lookup.hit) {
-      writeOut(outFile, lookup.wrapper.output);
-      process.stderr.write("build-graph: cache hit\n");
-      process.exit(0);
+      if (writeOut(outFile, lookup.wrapper.output)) process.stderr.write("build-graph: cache hit\n");
+      return;
     }
   }
 
@@ -877,7 +882,7 @@ async function main(args) {
     result = { graph: null, reason: ENVELOPE_REASONS.internal };
   }
   const output = result.graph ?? { graph: null, reason: result.reason };
-  writeOut(outFile, output);
+  if (!writeOut(outFile, output)) return;
   if (digests && result.graph) { // a { graph: null } envelope is never cached: it may be transient
     try {
       cacheStore({ checkpointDir, helperName: "build-graph", ...digests, payload: { output } });
@@ -885,7 +890,6 @@ async function main(args) {
       process.stderr.write("build-graph: cache store failed (non-fatal): " + e.message + "\n");
     }
   }
-  process.exit(0);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
