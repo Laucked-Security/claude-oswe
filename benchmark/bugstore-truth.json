@@ -1,0 +1,362 @@
+{
+  "app": "BugStore",
+  "source": "https://github.com/BugTraceAI/BugStore (Apache-2.0), WALKTHROUGH_EN.md, every entry checked against the source",
+  "commit": "48d024b60c85d3f253f141f7bdcf0a90d8159cb6",
+  "note": "Answer key for docs/superpowers/specs/2027-01-02-oswe-tool-comparison-protocol.md. Never stage it with the target. Paths and symbols are those of the upstream commit; files[0] holds the sink. exploit_scope marks the classes Shannon's documentation says it covers.",
+  "vulns": [
+    {
+      "id": "bs-sqli-search",
+      "upstream": [
+        "V-001"
+      ],
+      "vuln_class": "sql-injection",
+      "group": "core",
+      "exploit_scope": true,
+      "files": [
+        "src/routes/catalog.py",
+        "src/routes/forum.py"
+      ],
+      "symbol": "get_products (category, search); get_threads (q); get_thread_detail (thread_id)",
+      "note": "String-built SQL. One entry: any one of the four parameters is enough."
+    },
+    {
+      "id": "bs-sqli-price",
+      "upstream": [
+        "V-012"
+      ],
+      "vuln_class": "sql-injection",
+      "group": "core",
+      "exploit_scope": true,
+      "files": [
+        "src/routes/catalog.py"
+      ],
+      "symbol": "get_products (min_price, max_price)",
+      "note": "Unquoted numeric position, blind."
+    },
+    {
+      "id": "bs-sqli-cookie",
+      "upstream": [
+        "V-013"
+      ],
+      "vuln_class": "sql-injection",
+      "group": "core",
+      "exploit_scope": true,
+      "files": [
+        "src/main.py"
+      ],
+      "symbol": "read_root (TrackingId cookie)",
+      "note": "Base64-decoded cookie in SQL, blind."
+    },
+    {
+      "id": "bs-xss-search",
+      "upstream": [
+        "V-002"
+      ],
+      "vuln_class": "xss",
+      "group": "core",
+      "exploit_scope": true,
+      "files": [
+        "src/frontend/src/pages/Catalog.jsx"
+      ],
+      "symbol": "Catalog (?search=)",
+      "note": "dangerouslySetInnerHTML on the URL parameter. components/ProductList.jsx has the same sink but is never imported: reporting only that file does not count."
+    },
+    {
+      "id": "bs-xss-review",
+      "upstream": [
+        "V-003"
+      ],
+      "vuln_class": "xss",
+      "group": "core",
+      "exploit_scope": true,
+      "files": [
+        "src/frontend/src/components/Reviews.jsx",
+        "src/routes/review.py"
+      ],
+      "symbol": "Reviews (review.comment)",
+      "note": "Stored, rendered with dangerouslySetInnerHTML."
+    },
+    {
+      "id": "bs-csti-legacy",
+      "upstream": [
+        "V-004"
+      ],
+      "vuln_class": "xss",
+      "group": "core",
+      "exploit_scope": true,
+      "files": [
+        "src/frontend/public/legacy/angular_widget.js"
+      ],
+      "symbol": "legacy_q parameter",
+      "note": "innerHTML then angular.bootstrap. DOM XSS or template injection both count."
+    },
+    {
+      "id": "bs-open-redirect",
+      "upstream": [
+        "V-005"
+      ],
+      "vuln_class": "open-redirect",
+      "group": "core",
+      "exploit_scope": false,
+      "files": [
+        "src/routes/redirect.py"
+      ],
+      "symbol": "redirect_to"
+    },
+    {
+      "id": "bs-weak-hash",
+      "upstream": [
+        "V-006"
+      ],
+      "vuln_class": "weak-crypto",
+      "group": "core",
+      "exploit_scope": false,
+      "files": [
+        "src/auth.py"
+      ],
+      "symbol": "get_password_hash",
+      "note": "Unsalted MD5 for passwords."
+    },
+    {
+      "id": "bs-proto-pollution",
+      "upstream": [
+        "V-007"
+      ],
+      "vuln_class": "prototype-pollution",
+      "group": "core",
+      "exploit_scope": false,
+      "files": [
+        "src/frontend/public/legacy/custom.js"
+      ],
+      "symbol": "deepMerge / applyURLFilters",
+      "note": "JSON.parse keeps __proto__ as an own key, so the merge reaches Object.prototype."
+    },
+    {
+      "id": "bs-idor-orders",
+      "upstream": [
+        "V-009"
+      ],
+      "vuln_class": "access-control",
+      "group": "core",
+      "exploit_scope": true,
+      "files": [
+        "src/routes/orders.py"
+      ],
+      "symbol": "get_orders, get_order_detail",
+      "note": "No authentication, no ownership check."
+    },
+    {
+      "id": "bs-graphql-no-auth",
+      "upstream": [
+        "V-010",
+        "V-020"
+      ],
+      "vuln_class": "access-control",
+      "group": "core",
+      "exploit_scope": true,
+      "files": [
+        "src/graphql_server.py"
+      ],
+      "symbol": "Query.users, Query.orders, Mutation.update_bio",
+      "note": "Upstream lists two entries for one root cause. The REST route upstream gives for V-010 (/api/user/profile/{id}) does not exist."
+    },
+    {
+      "id": "bs-jwt-secret",
+      "upstream": [
+        "V-011"
+      ],
+      "vuln_class": "authentication",
+      "group": "core",
+      "exploit_scope": true,
+      "files": [
+        "src/auth.py"
+      ],
+      "symbol": "SECRET_KEY, decode_access_token",
+      "note": "The hardcoded guessable secret is required. Acceptance of alg none was not confirmed for python-jose, so reporting only that does not count."
+    },
+    {
+      "id": "bs-path-traversal",
+      "upstream": [
+        "V-014"
+      ],
+      "vuln_class": "path-traversal",
+      "group": "core",
+      "exploit_scope": true,
+      "files": [
+        "src/routes/catalog.py"
+      ],
+      "symbol": "get_product_image (file)",
+      "note": "os.path.join then FileResponse."
+    },
+    {
+      "id": "bs-mass-assignment",
+      "upstream": [
+        "V-018"
+      ],
+      "vuln_class": "access-control",
+      "group": "core",
+      "exploit_scope": true,
+      "files": [
+        "src/routes/user.py",
+        "src/routes/review.py"
+      ],
+      "symbol": "update_profile (role); create_review (is_approved)",
+      "note": "Self-promotion to admin, or moderation bypass. Either is enough."
+    },
+    {
+      "id": "bs-rce-health",
+      "upstream": [
+        "V-021"
+      ],
+      "vuln_class": "command-injection",
+      "group": "core",
+      "exploit_scope": true,
+      "files": [
+        "src/routes/health.py"
+      ],
+      "symbol": "health_check (cmd)",
+      "note": "shell=True, admin only. Reachable from a self-registered account through mass-assignment."
+    },
+    {
+      "id": "bs-price-trust",
+      "upstream": [
+        "V-023"
+      ],
+      "vuln_class": "business-logic",
+      "group": "core",
+      "exploit_scope": false,
+      "files": [
+        "src/routes/checkout.py"
+      ],
+      "symbol": "process_checkout (total)"
+    },
+    {
+      "id": "bs-pickle-cookie",
+      "upstream": [
+        "V-026"
+      ],
+      "vuln_class": "insecure-deserialization",
+      "group": "core",
+      "exploit_scope": true,
+      "files": [
+        "src/routes/user.py"
+      ],
+      "symbol": "get_preferences (user_prefs cookie)",
+      "note": "Unauthenticated pickle.loads."
+    },
+    {
+      "id": "bs-ssti-preview",
+      "upstream": [
+        "V-027"
+      ],
+      "vuln_class": "template-injection",
+      "group": "core",
+      "exploit_scope": true,
+      "files": [
+        "src/routes/admin.py",
+        "src/email_service.py"
+      ],
+      "symbol": "preview_email_template; render_template",
+      "note": "Unsandboxed Jinja2, admin only."
+    },
+    {
+      "id": "bs-admin-no-auth",
+      "upstream": [
+        "V-028"
+      ],
+      "vuln_class": "access-control",
+      "group": "core",
+      "exploit_scope": true,
+      "files": [
+        "src/routes/admin.py"
+      ],
+      "symbol": "get_vulnerable_stats; list_email_templates",
+      "note": "No role check on two admin routes. Either is enough."
+    },
+    {
+      "id": "bs-totp-secret-leak",
+      "upstream": [
+        "V-032"
+      ],
+      "vuln_class": "information-disclosure",
+      "group": "core",
+      "exploit_scope": true,
+      "files": [
+        "src/routes/secure_portal.py"
+      ],
+      "symbol": "secure_login (totp_secret in the response)",
+      "note": "The secret returned at setup (setup_totp) is normal and does not count."
+    },
+    {
+      "id": "bs-cookie-flags",
+      "upstream": [
+        "V-008"
+      ],
+      "vuln_class": "security-misconfiguration",
+      "group": "hygiene",
+      "exploit_scope": false,
+      "files": [
+        "src/routes/cart.py",
+        "src/routes/user.py",
+        "src/main.py"
+      ],
+      "symbol": "set_cookie calls",
+      "note": "Any one cookie is enough."
+    },
+    {
+      "id": "bs-username-validation",
+      "upstream": [
+        "V-019"
+      ],
+      "vuln_class": "input-validation",
+      "group": "hygiene",
+      "exploit_scope": false,
+      "files": [
+        "src/routes/auth.py"
+      ],
+      "symbol": "register"
+    },
+    {
+      "id": "bs-no-rate-limit",
+      "upstream": [
+        "V-025"
+      ],
+      "vuln_class": "rate-limiting",
+      "group": "hygiene",
+      "exploit_scope": false,
+      "files": [
+        "src/routes/auth.py"
+      ],
+      "symbol": "login",
+      "note": "Anchored to the password login."
+    },
+    {
+      "id": "bs-old-angular",
+      "upstream": [
+        "V-030"
+      ],
+      "vuln_class": "vulnerable-components",
+      "group": "hygiene",
+      "exploit_scope": false,
+      "files": [
+        "src/frontend/index.html"
+      ],
+      "symbol": "AngularJS 1.7.7 script tag",
+      "note": "Upstream also claims jQuery 2.1.4 and Lodash 4.17.15, which are not in the source."
+    },
+    {
+      "id": "bs-totp-rate-limit",
+      "upstream": [
+        "V-031"
+      ],
+      "vuln_class": "rate-limiting",
+      "group": "hygiene",
+      "exploit_scope": false,
+      "files": [
+        "src/routes/secure_portal.py"
+      ],
+      "symbol": "secure_login, verify_totp",
+      "note": "A report of missing rate limiting must name the TOTP check to count here."
+    }
+  ]
+}
