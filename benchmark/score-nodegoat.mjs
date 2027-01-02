@@ -5,7 +5,7 @@
 //   node benchmark/score-nodegoat.mjs --report <report.json> --truth <nodegoat-truth.json> --out <score.json>
 //   exit 0 ok / 2 IO|usage.
 // SP10: a report carrying graph data also gets structural_proof_rate, candidate_path_hit_rate and
-// call_resolution_ratio (definitions in metrics.mjs); an SP9 report scores exactly as before.
+// call_resolution_ratio (definitions in metrics.mjs), and reported_unverified (SP10.2); an SP9 report scores exactly as before.
 import { fileURLToPath } from "node:url";
 import { readFileSync, writeFileSync } from "node:fs";
 import { carriesGraphData, graphFindingRates, callResolutionRatio } from "./metrics.mjs";
@@ -165,6 +165,9 @@ export function scoreNodegoat(report, truth) {
     Object.assign(result, graphFindingRates(report.findings));
     const stats = report.app_graph && report.app_graph.stats;
     result.call_resolution_ratio = callResolutionRatio(stats ? [stats] : []);
+    // SP10.2: missed entries the audit did report, but never sent to the verifier. Never part of recall.
+    const unverified = (report.findings || []).filter((f) => f.verification_status === "not-requested");
+    result.reported_unverified = missed.filter((m) => unverified.some((f) => findingMatchesTruth(f, m)));
   }
   return result;
 }
@@ -200,7 +203,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   process.stdout.write(
     `recall=${result.recall.toFixed(3)} found=${result.found.length}/${result.total} ` +
     `chains=${result.chains} multi_file_chains=${result.multi_file_chains} ` +
-    `structural_missed=${result.structural_missed.length} reasoning_missed=${result.reasoning_missed.length}\n`
+    `structural_missed=${result.structural_missed.length} reasoning_missed=${result.reasoning_missed.length}` +
+    (result.reported_unverified ? ` reported_unverified=${result.reported_unverified.length}` : "") + "\n"
   );
   process.exit(0);
 }

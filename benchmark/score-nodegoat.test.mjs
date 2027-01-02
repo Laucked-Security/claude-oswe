@@ -120,11 +120,25 @@ test("SP10: 4 accepted findings, 3 proven, 2 with candidate ids -> 0.75 / 0.5, c
     ]
   };
   const r = scoreNodegoat(sp10, truth);
-  assert.deepEqual(Object.keys(r), [...SP9_SCORE_KEYS, "structural_proof_rate", "candidate_path_hit_rate", "call_resolution_ratio"]);
+  assert.deepEqual(Object.keys(r), [...SP9_SCORE_KEYS, "structural_proof_rate", "candidate_path_hit_rate", "call_resolution_ratio", "reported_unverified"]);
   assert.equal(r.structural_proof_rate, 0.75);
   assert.equal(r.candidate_path_hit_rate, 0.5);
   assert.equal(r.call_resolution_ratio, 0.75);
   assert.equal(r.multi_file_chains, 1); // unchanged: still counted from accepted chains' evidence files
+});
+
+test("SP10.2: a missed entry matched by a not-requested finding is listed in reported_unverified, recall unchanged", () => {
+  const t = { vulns: [{ id: "v-xss", vuln_class: "xss", file: "app/routes/profile.js", auth: "authenticated" }] };
+  const rep = (...findings) => ({ coverage: { analyzed: ["app/routes/profile.js"], skipped: [] }, chains: [], verdicts: [], findings });
+  const graph = { structural_path: "proven" };
+  const unverified = scoreNodegoat(rep(spFinding("OSWE-1", "not-requested", graph)), t);
+  assert.deepEqual(unverified.reported_unverified, [{ id: "v-xss", vuln_class: "xss", file: "app/routes/profile.js" }]);
+  assert.equal(unverified.recall, 0);
+  assert.deepEqual(scoreNodegoat(rep(spFinding("OSWE-1", "rejected", graph)), t).reported_unverified, []);
+  // already found through an active finding: not listed a second time
+  const both = scoreNodegoat(rep(spFinding("OSWE-1", "accepted", graph), spFinding("OSWE-2", "not-requested", graph)), t);
+  assert.deepEqual(both.reported_unverified, []);
+  assert.equal(both.recall, 1);
 });
 
 test("WebGoat classes: path-traversal / xxe / insecure-deserialization synonyms match; unrelated classes do not", () => {
