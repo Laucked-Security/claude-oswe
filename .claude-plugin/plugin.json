@@ -1,6 +1,6 @@
 {
   "name": "oswe",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Deep white-box OSWE-style web app security audit via /oswe:audit (PHP, Node.js, Python, Java, .NET), guided by a deterministic application graph (vendored tree-sitter) — Markdown + visual HTML reports. By Laucked Security.",
   "author": { "name": "Laucked", "url": "https://github.com/Laucked-Security" },
   "homepage": "https://github.com/Laucked-Security/claude-oswe",

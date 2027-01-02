@@ -65,13 +65,13 @@ then run inside a `trap` that removes both temp files on exit:
   node "${CLAUDE_PLUGIN_ROOT}/skills/audit/scripts/parse-audit-args.mjs"
     --file "${CLAUDE_PROJECT_DIR}/.oswe/tmp/parse-args-<token>.json"
     --out "${CLAUDE_PROJECT_DIR}/.oswe/tmp/parse-args-out-<token>.json" )`.
-On exit 0, read `{scope, sarifPath, concurrency}` from the out file. On exit 1, abort the audit
-with the printed message (invalid args, e.g. concurrency out of range). On any abort here or
+On exit 0, read `{scope, sarifPath, concurrency, verifyLevel}` from the out file. On exit 1, abort the
+audit with the printed message (invalid args, e.g. concurrency out of range, or an unknown `--verify` level). On any abort here or
 later, `.oswe/tmp/` is purged as today.
 
 ### 1. Entry & recon
 - Confine `scope` (the value resolved by §0 — **never** `$ARGUMENTS` directly, which still carries
-  `--concurrency`/`--sarif` flags). Write `{ "projectDir": "<CLAUDE_PROJECT_DIR>",
+  `--concurrency`/`--sarif`/`--verify` flags). Write `{ "projectDir": "<CLAUDE_PROJECT_DIR>",
   "arg": "<scope from §0, or null>" }` to a literal temp file with the file tool, then run inside
   a `trap` that removes that file on exit:
   `( trap 'rm -f "${CLAUDE_PROJECT_DIR}/.oswe/tmp/confine-<token>.json"' EXIT; node "${CLAUDE_PLUGIN_ROOT}/skills/audit/scripts/confine-path.mjs" --file "${CLAUDE_PROJECT_DIR}/.oswe/tmp/confine-<token>.json" )`
@@ -90,8 +90,8 @@ later, `.oswe/tmp/` is purged as today.
   state. **`sarifPath: null` → leads = `[]` and the rest of the pipeline is byte-for-byte unchanged.**
 - **Never re-parse `$ARGUMENTS` yourself** in §1 or any later phase: §0 has already done it with
   `parse-audit-args.mjs`. The only consumers of §0's output are: `scope` here in §1 (for confine),
-  `sarifPath` here in §1 (for confine + ingest), and `concurrency` in §3 (for the analyzer dispatch
-  cap). Treat `$ARGUMENTS` as opaque after §0.
+  `sarifPath` here in §1 (for confine + ingest), `concurrency` in §3 (for the analyzer dispatch
+  cap), and `verifyLevel` in §6/§6b (which findings must be verified) and §7 (Coverage). Treat `$ARGUMENTS` as opaque after §0.
 
 ### 0.5 Resolve run-id and checkpoint dir (deterministic)
 Now that paths are confined and canonical, resolve the run lifecycle. Write
@@ -412,8 +412,16 @@ This result is the **authoritative channel** for structure: it goes to the verif
 context (§6) and to `apply-verdicts.mjs --structural` (§6b) — **never** as a verifier counterexample.
 
 ### 6. Verify (batched, with bound batches)
-- **Build the target set**: all findings used in a candidate chain, all provisional-`High` findings,
-  and the full chain(s). **Deduplicate by `target_type:target_id`** — a finding can be both a chain
+- **Build the target set**: the full chain(s), all findings used in a candidate chain, and the findings
+  that §0's `verifyLevel` requires (`apply-verdicts` refuses a run where one was not dispatched):
+
+  | `verifyLevel` | findings dispatched besides chains and their members |
+  |---|---|
+  | `high` (default) | provisional `High` |
+  | `medium` | provisional `High` and `Medium` |
+  | `all` | every finding, `Low`, `Info` and trust-boundary hygiene included |
+
+  **Deduplicate by `target_type:target_id`** — a finding can be both a chain
   member and provisional-`High`, and several chains can share a finding; each distinct target is
   **assigned to exactly one** batch (then dispatched once, with at most one retry per the shared budget).
 - **Partition the targets into batches** (≤ 5 findings OR 1 full chain per batch, **max 2 verifiers
@@ -502,8 +510,8 @@ fail-loud-on-store-failure is wrong here for the same reason: store is infrastru
 invocation** §6's preflight loop already settled — once that loop reached `ok:true`, **reuse the JSON
 it printed to stdout** (captured in Step B; the temp `--out` file is gone by then). The invocation,
 for reference and for the preflight loop: write a single JSON input
-`{ "findings": [...], "chains": [...], "batches": [...] }` (the bound wrappers from §6) to a literal
-temp path and run the tested CLI (a process, not an importable tool), passing the §5.5 structural
+`{ "findings": [...], "chains": [...], "batches": [...], "verify_level": "<verifyLevel>" }` (the bound
+wrappers from §6, and **always** the level read in §0, even the default) to a literal temp path and run the tested CLI (a process, not an importable tool), passing the §5.5 structural
 file with `--structural` (the preflight loop and the final run use this **same** command; the trap
 does **not** remove the structural file — it is purged with `.oswe/tmp/` at the end):
 
@@ -713,7 +721,10 @@ path; if `node` is missing the audit has already aborted.) `.oswe/tmp/` is gitig
     **At the moment you neutralize (§6), record the cause in Coverage** — the `batch_id`, the affected
     `expected_targets`, and the original failure (e.g. "transition mismatch", "unexpected target") —
     because the neutralized `{status:error, verdicts:[]}` response no longer carries it;
-  - a chain left **`not-requested`** because a **member was unverified** (its `gaps[]` reason names the member).
+  - a chain left **`not-requested`** because a **member was unverified** (its `gaps[]` reason names the member);
+  - **verification level**: always state it, with the number of findings it left out, e.g. *"Verification
+    level `high`: 12 findings (5 Medium, 7 Low) were not sent to the verifier; re-run with `--verify all`
+    to check them."* Count only findings that were never dispatched, not those of a neutralized batch.
 - **Coverage is now reported in four classes from the §2.5 allocation, not one opaque "not analyzed"
   list:**
   - **Analyzed** — the partitions in `analyze[]` (top-N by attack-surface score).
