@@ -83,8 +83,10 @@ Prompt for arm B, fixed:
 
 Rules for every run:
 
-- A run that ends normally is final, whatever it found. A crash, a usage limit or a model refusal is logged
+- A run that ends normally is final, whatever it found. A crash or a model refusal is logged
   and the run is repeated once. A second failure is reported as a failure.
+- A run stopped by the subscription usage limit is logged, discarded whole and started again after the limit
+  resets. This does not use up the one repeat. Its partial output is never scored.
 - A transcript scan looks for web access and reads outside the run directory. A run with either is void and repeated.
 - Spending cap per run: $30 for A and B. Shannon's cap is set when phase 2 is approved.
 
@@ -134,4 +136,7 @@ Comparing A with B on the full set, using medians:
 - Shannon's documentation gives 1 to 1.5 hours per run and no price. It does not support native Windows, and
   the campaign PC has neither Docker nor a working WSL2. It attacks the application, so it runs only
   against the local copy, in a disposable environment.
-- Runs bill `ANTHROPIC_API_KEY` when it is set. Before phase 1 the maintainer chooses between that key and the claude.ai login.
+- Arms A and B run on the claude.ai subscription (maintainer decision, 2027-01-02). The campaign script removes
+  `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN` from its environment and stops unless `claude auth status`
+  reports `authMethod: claude.ai`. The dollar figures above are API-price equivalents, used to compare the
+  arms and to apply the cap; the real constraint is the usage limit.
