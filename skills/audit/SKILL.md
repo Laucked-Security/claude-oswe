@@ -339,7 +339,8 @@ returned canonical findings already carry `partitions[]`/`source_finding_ids[]` 
 The helper implements these rules (documented here for review; the code is the source of truth):
 1. **Dedupe key** = `vuln_class` + canonical `source` + canonical `sink` (each on
    `{file, symbol, line, kind}` — include `line` and `kind`), **without** `partition_id`. Group all
-   findings by this key.
+   findings by this key. `vuln_class` is first mapped to its canonical name (`vuln-classes.mjs`: e.g.
+   `stored-xss`/`xss-dom` → `xss`, `sql-injection` → `sqli`); an unknown class is kept as written.
 2. **Merge rule per group** (deterministic):
    - `provisional_severity` = the **maximum** over the group (`Info<Low<Medium<High` — worst impact).
    - `confidence` = the **minimum** over the group (`to verify<likely<strong static proof` —

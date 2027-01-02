@@ -5,7 +5,8 @@ import { mkdtempSync, writeFileSync, readFileSync, readdirSync, existsSync, real
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { aggregateFindings } from "../aggregate-findings.mjs";
+import { aggregateFindings, aggregateVersionDigest } from "../aggregate-findings.mjs";
+import { helperVersionDigest } from "../cache-wrap.mjs";
 import { validate } from "../validate-output.mjs";
 
 const CLI = fileURLToPath(new URL("../aggregate-findings.mjs", import.meta.url));
@@ -242,4 +243,14 @@ test("I5: a candidate_path_id not starting with CP-<that finding's partition_id>
   assert.equal("candidate_path_ids" in none.findings[0], false);
   const g = aggregateFindings([raw("auth-F001", "g-node-unauthenticated-root", { candidate_path_id: "CP-g-node-unauthenticated-root-12" })]);
   assert.deepEqual(g.findings[0].candidate_path_ids, ["CP-g-node-unauthenticated-root-12"]);
+});
+
+test("stored-xss and xss on the same flow merge into one xss finding", () => {
+  const r = aggregateFindings([raw("a-F001", "a", { vuln_class: "stored-xss" }), raw("b-F001", "b", { vuln_class: "xss" })]);
+  assert.equal(r.findings.length, 1);
+  assert.equal(r.findings[0].vuln_class, "xss");
+});
+
+test("the cache version digest covers vuln-classes.mjs", () => {
+  assert.notEqual(aggregateVersionDigest(), helperVersionDigest(CLI));
 });
