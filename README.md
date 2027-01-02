@@ -41,9 +41,10 @@ positives on safe code, no exploit chain, no proof, no reproducibility. That's n
   sink reachable?) — it is confirmed only when every checked counterexample is refuted.
 - **Schema-gated I/O.** Each agent response is validated against a JSON Schema before it's trusted; a
   malformed response is rejected and re-run, never silently used to invent data.
-- **Low noise, proven.** On the clean, real-world [Flask tutorial](docs/examples/python-safe.md) it
-  reports **0 exploitable findings**. On real vulnerable code (OWASP NodeGoat) it finds and verifies a
-  real RCE chain. See [Proven on real code](#proven-on-real-code).
+- **Low noise, measured.** On an 88-case OWASP BenchmarkJava sample it refuted all 15 of Semgrep's false
+  positives. On real vulnerable code (OWASP NodeGoat) it finds and verifies a real RCE chain. See
+  [Proven on real code](#proven-on-real-code) and the [SP10 campaign](benchmark/BENCHMARK.md), failed
+  gates included.
 
 This is an **OSWE-style audit assistant** for finding and fixing bugs — **not** a penetration test and
 not a safety guarantee. See [Honest limits](#honest-limits).
@@ -256,9 +257,11 @@ What makes the result trustworthy rather than noisy:
 - the headline chain is reported as **"effectively-unauthenticated"** with the open-registration caveat
   stated, not inflated.
 
-And the control: against the clean [Flask tutorial `flaskr`](docs/examples/python-safe.md) the same
-pipeline reports **0 exploitable findings** (one Info-level hardening note, not inflated). Finds real
-chains on real vulnerable code; stays quiet on clean code.
+The latest campaign (SP10) also shows the limits. On NodeGoat, 3 of the 7 declared vulnerabilities were
+reported and verified; the other four were reported but not sent to the verifier, which only checks
+`High` findings and chain members. On the Flask tutorial app (`flaskr`), our control, it reports one
+`Medium` finding: the tutorial's public default `SECRET_KEY`, which a deployer must replace. Details in
+[`benchmark/BENCHMARK.md`](benchmark/BENCHMARK.md).
 
 ---
 

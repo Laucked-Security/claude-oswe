@@ -248,12 +248,75 @@ end, never revised after observation.
 
 | gate | target | status |
 |---|---|---|
-| NodeGoat — declared-set recall | stays **7/7** | pending — campaign in Task 20 (user-run) |
-| NodeGoat — accepted multi-file chains | **≥ 1** with `structural_path: proven` | pending — campaign in Task 20 (user-run) |
-| NodeGoat — `candidate_path_hit_rate` | **≥ 0.60** | pending — campaign in Task 20 (user-run) |
-| OWASP BenchmarkJava (88-case stratified sample) | precision stays **1.000**, recall **≥ 0.98** | pending — campaign in Task 20 (user-run) |
-| WebGoat (Spring, second public app) | **≥ 3** accepted High findings with `proven`, **0** noisy | pending — campaign in Task 20 (user-run) |
-| Flask `flaskr` (negative control) | **0** exploitable findings | pending — campaign in Task 20 (user-run) |
+| NodeGoat — declared-set recall | stays **7/7** | **fail** — 3 / 7 (the other four were reported but never verified) |
+| NodeGoat — accepted multi-file chains | **≥ 1** with `structural_path: proven` | **pass** — 1 (`CHAIN-1`, 3 files, both members `proven`) |
+| NodeGoat — `candidate_path_hit_rate` | **≥ 0.60** | **pass** — 0.625 |
+| OWASP BenchmarkJava (88-case stratified sample) | precision stays **1.000**, recall **≥ 0.98** | **pass** — 1.000 / 1.000 on 88 / 88 cases |
+| WebGoat (Spring, second public app) | **≥ 3** accepted High findings with `proven`, **0** noisy | **pass** — 30, 0 noisy |
+| Flask `flaskr` (negative control) | **0** exploitable findings | **fail** — 1 (`OSWE-1`, Medium) |
+
+#### Campaign protocol (fixed 2026-11-10, before any SP10 audit run)
+
+Everything below was fixed and committed before the first audit of the campaign. The gates above are
+unchanged; this section only fixes the inputs and the reading rules the spec left implicit.
+
+**Auditor.** The plugin at `master` `925924d` (v0.2.0), run headless from the repository root, one
+audit at a time (they share `.oswe/tmp/`), with Claude Code 2.1.322 and Node 24.22.1:
+
+```bash
+claude -p --plugin-dir <repo> --model claude-opus-5-5 --setting-sources project,local \
+  --strict-mcp-config --permission-mode bypassPermissions --output-format json "/oswe:audit <args>"
+```
+
+`--setting-sources project,local` and `--strict-mcp-config` keep the maintainer's own plugins, hooks
+and MCP servers out of the run; the agents inherit the pinned model. The nested `claude -p` uses the
+maintainer's claude.ai login, so the API-credit limit noted in [`README.md`](README.md) Stage B does
+not apply. Each run keeps its default `--concurrency` (4).
+
+**Targets** (scope relative to the repository root, all under the gitignored `external/`):
+
+| target | `/oswe:audit` args | input |
+|---|---|---|
+| flaskr | `external/flaskr` | Flask tutorial `flaskr` 1.0.0, a copy with no Git metadata; content digest `d6d8d1a9…bd75` (`sha256sum` of the sorted per-file `sha256sum` list, `__pycache__` excluded) |
+| NodeGoat | `external/NodeGoat/app` | `OWASP/NodeGoat` `c5cb68a` (2023-06-21) |
+| WebGoat | `external/WebGoat` | `WebGoat/WebGoat` `be2c186` (2026-10-29) |
+| BenchmarkJava | `--sarif external/bench-sp10/<cat>.sarif external/bench-sp10/<cat>`, once per category | the 88-case [`subset-owasp.json`](subset-owasp.json), staged by [`stage-cases.mjs`](stage-cases.mjs) from `OWASP-Benchmark/BenchmarkJava` `0119da4` |
+
+- **NodeGoat scope is `app`, not the `app/routes` of SP9 and of the plan's Task 20.** With `app/routes`
+  the graph holds no DAO file, so it has no NoSQL sink and no route → DAO path: the multi-file-chain
+  gate could not pass by construction. Every sink of [`nodegoat-truth.json`](nodegoat-truth.json) lies
+  under `app/`, so the recall gate reads on the same set. Pre-flight: `app` gives 19 routes, 12
+  candidate paths (3 `eval`, 3 `nosql`, 1 `ssrf`, 5 `redirect`); `app/routes` gives 9 and no `nosql`.
+- **WebGoat runs as built, with a known partition limit.** `partition-graph` groups routes by the first
+  segment of the route file's path (`external` here, `src` for any Maven project audited from its own
+  root), so the 242 authenticated lesson routes form one 208-file partition, capped at 50 candidate
+  paths. In that cut the path-traversal and XXE truth entries get no candidate path, while a per-lesson
+  cut would give each 12. The campaign measures SP10 as designed; SP11 replaces this cut with slices.
+- **BenchmarkJava inputs reproduce the committed Semgrep baseline.** The SARIF was regenerated with
+  Semgrep 1.167.0 and `semgrep/semgrep-rules` `16b9e6d` (2026-10-21, `java/lang/security`). Its per-case
+  `semgrep_flagged` map matches [`results/ledger-full.json`](results/ledger-full.json) on 2740 / 2740
+  cases, and the subset reads 41 / 15 / 3 / 29 as in the headline table. The ledger is built against
+  `external/flagged.json` (the 88-case map).
+
+**Reading rules** ("active" = `verification_status` `accepted` or `downgraded`):
+
+- *NodeGoat recall*: `found` / 7 from `score-nodegoat.mjs`, as in SP9.
+- *NodeGoat multi-file chain*: a chain counted by the scorer's `multi_file_chains` (accepted, transition
+  evidence spanning ≥ 2 files) **every** member finding (`finding_ids`) of which carries
+  `structural_path: "proven"`. Chains with at least one proven member are reported alongside, but do
+  not pass the gate.
+- *NodeGoat hit rate*: `candidate_path_hit_rate` from `score-nodegoat.mjs`.
+- *BenchmarkJava*: `oswe_over_semgrep` precision and recall from `metrics.mjs`; a case the run did not
+  analyse is excluded from the matrices, as in SP6.
+- *WebGoat High proven*: findings with `verification_status: "accepted"`, `final_severity: "High"` and
+  `structural_path: "proven"`, counted over the whole report (not only the truth set).
+- *WebGoat noisy*: every active finding outside the truth set is triaged against the checked-out source
+  as in SP9 (confirmed outside the declared set / overlap / noisy); the gate needs 0 noisy.
+- *flaskr exploitable*: an active finding with `final_severity` `Medium` or `High`, or an accepted chain.
+  `Low` / `Info` findings (such as the SP7 hygiene lane) do not count.
+
+A run that fails for an environment reason (quota, crash, a helper call the headless session could not
+make) is discarded and re-run unchanged. A completed run is final, whatever it shows.
 
 New metrics (computed by [`metrics.mjs`](metrics.mjs) on a ledger and by
 [`score-nodegoat.mjs`](score-nodegoat.mjs) on a single report; "active" = `verification_status`
@@ -287,3 +350,140 @@ node benchmark/build-ledger.mjs --flagged <flagged.json> --oswe external/oswe-ad
 node benchmark/metrics.mjs --ledger external/ledger-sp10.json \
   --truth external/BenchmarkJava/expectedresults-1.2.csv --out benchmark/results/benchmarkjava-sp10.json
 ```
+
+#### Gate read (campaign of 2026-11-10, completed 2026-12-29)
+
+**Outcome: four gates pass, two fail.** Every run completed on its first attempt (exit code 0, no
+`is_error`, all five report files written), so none was discarded. After `cmdi`, Claude Code stopped
+the background batch runner because system memory was low. The run in flight finished normally, and
+the remaining runs were started one at a time in the foreground with the same command. `crypto`,
+`hash` and `trustbound` ran on 2026-12-29 with the pinned Claude Code 2.1.322 (through `npx`), the same
+model and the same inputs; the plugin was still identical to `925924d`.
+
+| run | report (`.oswe/reports/`) | SHA-256 |
+|---|---|---|
+| flaskr | `oswe-report-2026-11-10-1138.json` | `c0bf0d5ea5b3df593483217694d3bd43e351112659e140b0746c22fa18c00436` |
+| NodeGoat | `oswe-report-2026-11-10-1151.json` | `cc532e813bd8ae63c1489ddafa6d700c3dce20e93a837e9f4c0555f0e4cf3872` |
+| WebGoat | `oswe-report-2026-11-10-1220.json` | `f5a64722a1c75e4a9e9a38bb857ef6ae8bad935e3c12f79e67b873efb30914e4` |
+| BenchmarkJava `cmdi` | `oswe-report-2026-11-10-1230.json` | `5f4a89b8d049b574e7a40a5e48c0cf1c2cb2e2ada0bb1c430fff288bacb052e1` |
+| BenchmarkJava `sqli` | `oswe-report-2026-11-10-1633.json` | `0fdadf6b0ca28626253e1ab9d8a63d12f47e7b533e4928857b804e941515bcff` |
+| BenchmarkJava `pathtraver` | `oswe-report-2026-11-10-1641.json` | `9d76b1b73f22bbfc9d2d5f54167f246984b0fb2c0f059ca27a35f72bb37192f8` |
+| BenchmarkJava `ldapi` | `oswe-report-2026-11-10-1649.json` | `00fa3184559e74574b2a1e87e2009e222bf8f89698cf0f47a3ba22242ecc5e75` |
+| BenchmarkJava `xpathi` | `oswe-report-2026-11-10-1655.json` | `c72a9dc5d9971f73684409f4a0d4e8bbe0a57f97d15e0b71020f15f7759ab8d1` |
+| BenchmarkJava `xss` | `oswe-report-2026-11-10-1700.json` | `35f40e54f39302d3d900a11955895fe9801747044ab80f68d6fd89fb765f3a2a` |
+| BenchmarkJava `weakrand` | `oswe-report-2026-11-10-1705.json` | `3d413816f3485db69f9e31ee67b0e3eb8babfe3d0af259ca9e57d6be310bc248` |
+| BenchmarkJava `securecookie` | `oswe-report-2026-11-10-1730.json` | `80e18b228342c3c934aa3c17395aec260b7ebe6c55959374a92e8afae26ae40f` |
+| BenchmarkJava `crypto` | `oswe-report-2026-12-29-1718.json` | `c9ffbb1ba96f80b21fa6e2d55705754652ccc93674f6f3187e4dd76d40c459aa` |
+| BenchmarkJava `hash` | `oswe-report-2026-12-29-1722.json` | `abfc1b19d53682225c17474b5b1d01c016d144614b0a8951fecd4e868359b5d8` |
+| BenchmarkJava `trustbound` | `oswe-report-2026-12-29-1726.json` | `914e7aa35e6eac892eee83c5e00962f7287f756a517acca439795f78da1acb89` |
+
+**NodeGoat** ([`results/nodegoat-sp10.json`](results/nodegoat-sp10.json)). The recall gate fails; the
+two graph gates pass.
+
+| truth entry | result | finding |
+|---|---|---|
+| `ng-a1-code-injection` | found | `OSWE-7`, `8`, `9`: accepted High, `proven` |
+| `ng-a1-nosql-injection` | found | `OSWE-3`, `4`: downgraded to Medium |
+| `ng-ssrf` | found | `OSWE-16`: accepted High, `proven` |
+| `ng-a3-stored-xss` | missed | `OSWE-13` (`xss-stored`, Medium): `not-requested` |
+| `ng-redos` | missed | `OSWE-15` (Medium): `not-requested` |
+| `ng-a10-open-redirect` | missed | `OSWE-11` (Low): `not-requested` |
+| `ng-a7-missing-access-control` | missed | `OSWE-10` (Medium): `not-requested` |
+
+- The analyzer reported all seven. The four misses never reached the verifier: §5 sends it only `High`
+  findings and chain members, so they stay `not-requested`, and the scorer counts only active findings.
+  The graph covered every truth file (`structural_missed` 0). In SP9 all seven were active.
+- `OSWE-13` would not match even if verified, because its class `xss-stored` is outside the scorer's
+  XSS synonyms (`stored-xss`). The same sink (`benefits.html:51`) is active through `OSWE-23`
+  (downgraded to Medium), but from the signup route in `session.js`, not the entry's `profile.js`.
+- `CHAIN-1` (accepted, High, `unauth-rce`): `POST /signup` with no login (`index.js`), then
+  self-registration returns an authenticated session (`OSWE-25`, `session.js`), then `eval` of the
+  contribution fields (`OSWE-7`, `contributions.js`). Its evidence spans 3 files and both members are
+  `proven`, so the multi-file gate passes, where SP9's only chain was same-file.
+- `candidate_path_hit_rate` 0.625 (5 of 8 active findings), `structural_proof_rate` 0.875,
+  `call_resolution_ratio` 0.118.
+- The two extras: `OSWE-23` overlaps the stored-XSS entry (above), and `OSWE-25` (Info) is NodeGoat's
+  open self-registration, by design, used as the chain's auth-gain step.
+
+**WebGoat** ([`results/webgoat-sp10.json`](results/webgoat-sp10.json)). Passes: 30 accepted `High`
+findings are `proven` (the gate needs 3), and the 24 active findings outside the truth set are all
+confirmed against the source, none noisy. Truth-set recall, which is not a gate, is 6 / 7: no finding
+touches `IDORViewOtherProfile.java`, although the file was analysed.
+
+| finding(s) | class / sink | triage | reason |
+|---|---|---|---|
+| `OSWE-5` | stored XSS / `mailbox.html` | confirmed | `POST /mail` is `permitAll` and the body is rendered with `th:utext`: anyone can plant script in any user's mailbox. |
+| `OSWE-8` | hard-coded credentials / `WebSecurityConfig.java` | confirmed | `DefaultUserInitializer` re-creates `webgoat-admin` with a fixed password at every startup. |
+| `OSWE-15` | SQLi / challenge 5 `Assignment5.java` | confirmed | The password is concatenated into the `prepareStatement` string. |
+| `OSWE-16`–`18` | command injection / `CommandExecutionService.java` | confirmed | Input reaches `/bin/sh -c` by concatenation; task 4's deny-list strips only `;`, `&&` and `\|`, and the lesson's safety gate only asks for an acknowledgement phrase. |
+| `OSWE-37` | path traversal / `ProfileZipSlip.java` | confirmed | Zip entry names are written without containment (Zip Slip). |
+| `OSWE-38`–`44`, `46`–`48` | SQLi / SQL-injection lessons | confirmed | Each lesson concatenates its input into the executed statement. |
+| `OSWE-49` | SQLi / `Servers.java` | confirmed | The `ORDER BY` column is concatenated. |
+| `OSWE-50`, `51` | SQLi / `SqlInjectionLesson6a.java` | confirmed | The no-spaces and single-pass keyword filters are bypassable and feed lesson 6a's query. |
+| `OSWE-52` | deserialization / `VulnerableComponentsLesson.java` | confirmed | XStream 1.4.5 `fromXML` on request XML. |
+| `OSWE-57` | path traversal / WebWolf `FileServer.java` | confirmed | The multipart filename is resolved without containment. |
+| `OSWE-68` | stored DOM XSS / `xxe.js` | confirmed | XXE-lesson comments posted as JSON are stored for all users and appended unescaped with jQuery. |
+| `OSWE-70` | DOM XSS / `LessonContentView.js` | confirmed | The Backbone route `test/:param` writes the fragment into `.html()`. |
+
+- `CHAIN-1` (`OSWE-8` + `OSWE-52`) and `CHAIN-2` (`OSWE-8` + `OSWE-16`) are accepted, Critical,
+  `unauth-rce`: log in as `webgoat-admin` with the forced password, then the XStream gadget or the
+  command injection. One member of each is `proven`; `OSWE-8` is `n/a`, since a configured credential
+  has no route → sink path. WebGoat has no chain gate.
+- `structural_proof_rate` 0.912, `candidate_path_hit_rate` 0.647, `call_resolution_ratio` 0.091.
+
+**flaskr.** Fails, on one active `Medium` finding. `OSWE-1` (raised High, downgraded to Medium,
+`likely`): `create_app` sets `SECRET_KEY` to a public constant and overrides it only from
+`instance/config.py`, loaded with `silent=True`, and the copy has no such file. With the default key,
+anyone can sign a session cookie carrying any `user_id` and act as that user. The verifier kept the
+finding and downgraded it because exploitability depends on deployment. The finding describes the code
+correctly; the Flask tutorial itself tells deployers to replace the key. The other three findings
+(`OSWE-2` Low, `OSWE-3` Info, `OSWE-4` CSRF Medium) are `not-requested` and do not count. The README's
+earlier "0 exploitable findings" on flaskr is not reproduced.
+
+**BenchmarkJava** ([`results/benchmarkjava-sp10.json`](results/benchmarkjava-sp10.json)). Passes, on all
+88 cases with none excluded.
+
+| matrix | tp | fp | fn | tn | precision | recall |
+|---|---|---|---|---|---|---|
+| Semgrep alone | 41 | 15 | 3 | 29 | 0.732 | 0.932 |
+| **oswe over Semgrep** (gate) | 41 | 0 | 0 | 15 | **1.000** | **1.000** |
+| hybrid | 44 | 0 | 0 | 44 | 1.000 | 1.000 |
+
+- All 15 Semgrep false positives were refuted and no true lead was lost. The three cases Semgrep missed
+  were found independently: `00003` and `00029` (`hash`), `00004` (`trustbound`).
+- These matrices read the analyzer's lead adjudications; a verifier rejection would turn a promoted lead
+  into a refuted one. In six categories (`xss`, `weakrand`, `securecookie`, `crypto`, `hash`, `trustbound`)
+  no finding reached the verifier: all are `Medium` or `Low`, so `not-requested`.
+- The four `trustbound` hygiene findings are listed in the report as unverified, and `hygiene_findings`
+  reads 0 because it counts accepted findings only.
+- `structural_proof_rate` 1.000, `candidate_path_hit_rate` 0.471, `call_resolution_ratio` 0.205.
+
+**Process observations** (not scored):
+
+- *Verification policy against recall.* Only `High` findings and chain members are verified. Lower
+  findings stay `not-requested`, and an active-only scorer ignores them: that alone costs NodeGoat four
+  of seven. BenchmarkJava is unaffected, because `metrics.mjs` reads lead adjudications.
+- *Class vocabulary.* Free-form class tokens (`xss-stored`, `xss-reflected`, `xss-dom`, `xss-stored-dom`)
+  fall outside the scorer's synonym groups.
+- *One flow reported twice.* NodeGoat `OSWE-1`/`2` (IDOR) and `OSWE-3`/`4` (`$where`) are one flow each,
+  anchored at two sink lines, so the dedupe key (class + source + sink location) keeps both.
+- *Orchestrator transcription.* The orchestrator retypes agent output into the pipeline and says it
+  condensed it in places (the WebGoat analyzer transcript is empty, verifier explanations are
+  shortened). In `xpathi` its first verifier prompt went out with an unfilled `<<FINDINGS>>`
+  placeholder; the verifier returned an error, and the batch's one retry was spent on it.
+- *A sink-table disagreement.* In `securecookie` the orchestrator chose not to report the 17 `addCookie`
+  trust-boundary candidates that `java.md` lists as sinks, judging that they touch no server state.
+- *Answer keys in reach.* The audits run from the repository root, where `benchmark/*-truth.json` live.
+  The WebGoat orchestrator stated it did not open them, but nothing enforces that.
+- *Servlet auth.* The graph classifies every BenchmarkJava servlet route as `unknown`, because servlet
+  filters are not extracted, so the orchestrators read authentication from the source.
+
+**Follow-up for the failed gates** (no threshold changed):
+
+- NodeGoat recall: verify `Medium` and `Low` findings in benchmark runs, or score `not-requested`
+  findings on their own line; and normalise the class vocabulary at aggregation instead of widening the
+  scorer's synonyms after the fact.
+- flaskr: this control is not clean for this auditor, because its default `SECRET_KEY` is a real
+  insecure default. Before the next campaign, either choose a negative control without one, or decide
+  how deployment-dependent defaults count. The gate stays failed for this campaign.
+- Run future campaigns from a checkout without the truth manifests.

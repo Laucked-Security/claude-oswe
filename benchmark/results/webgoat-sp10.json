@@ -1,0 +1,155 @@
+{
+  "total": 7,
+  "found": [
+    {
+      "id": "wg-sqli-assignment5a",
+      "vuln_class": "sql-injection",
+      "file": "src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson5a.java"
+    },
+    {
+      "id": "wg-path-traversal-profile-upload",
+      "vuln_class": "path-traversal",
+      "file": "src/main/java/org/owasp/webgoat/lessons/pathtraversal/ProfileUploadBase.java"
+    },
+    {
+      "id": "wg-xxe-simple",
+      "vuln_class": "xxe",
+      "file": "src/main/java/org/owasp/webgoat/lessons/xxe/CommentsCache.java"
+    },
+    {
+      "id": "wg-insecure-deserialization-task",
+      "vuln_class": "insecure-deserialization",
+      "file": "src/main/java/org/owasp/webgoat/lessons/deserialization/InsecureDeserializationTask.java"
+    },
+    {
+      "id": "wg-ssrf-jwt-jku",
+      "vuln_class": "ssrf",
+      "file": "src/main/java/org/owasp/webgoat/lessons/jwt/claimmisuse/JWTHeaderJKUEndpoint.java"
+    },
+    {
+      "id": "wg-jwt-kid-sqli",
+      "vuln_class": "sql-injection",
+      "file": "src/main/java/org/owasp/webgoat/lessons/jwt/claimmisuse/JWTHeaderKIDEndpoint.java"
+    }
+  ],
+  "missed": [
+    {
+      "id": "wg-idor-view-other-profile",
+      "vuln_class": "idor",
+      "file": "src/main/java/org/owasp/webgoat/lessons/idor/IDORViewOtherProfile.java"
+    }
+  ],
+  "recall": 0.8571428571428571,
+  "extra": [
+    {
+      "vuln_class": "stored-xss",
+      "file": "external/WebGoat/src/main/resources/webgoat/templates/mailbox.html"
+    },
+    {
+      "vuln_class": "hardcoded-credentials",
+      "file": "external/WebGoat/src/main/java/org/owasp/webgoat/container/WebSecurityConfig.java"
+    },
+    {
+      "vuln_class": "sqli",
+      "file": "external/WebGoat/src/main/java/org/owasp/webgoat/lessons/challenges/challenge5/Assignment5.java"
+    },
+    {
+      "vuln_class": "command-injection",
+      "file": "external/WebGoat/src/main/java/org/owasp/webgoat/lessons/commandinjection/CommandExecutionService.java"
+    },
+    {
+      "vuln_class": "command-injection",
+      "file": "external/WebGoat/src/main/java/org/owasp/webgoat/lessons/commandinjection/CommandExecutionService.java"
+    },
+    {
+      "vuln_class": "command-injection",
+      "file": "external/WebGoat/src/main/java/org/owasp/webgoat/lessons/commandinjection/CommandExecutionService.java"
+    },
+    {
+      "vuln_class": "path-traversal",
+      "file": "external/WebGoat/src/main/java/org/owasp/webgoat/lessons/pathtraversal/ProfileZipSlip.java"
+    },
+    {
+      "vuln_class": "sqli",
+      "file": "external/WebGoat/src/main/java/org/owasp/webgoat/lessons/sqlinjection/advanced/SqlInjectionChallenge.java"
+    },
+    {
+      "vuln_class": "sqli",
+      "file": "external/WebGoat/src/main/java/org/owasp/webgoat/lessons/sqlinjection/advanced/SqlInjectionLesson6a.java"
+    },
+    {
+      "vuln_class": "sqli",
+      "file": "external/WebGoat/src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson10.java"
+    },
+    {
+      "vuln_class": "sqli",
+      "file": "external/WebGoat/src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson2.java"
+    },
+    {
+      "vuln_class": "sqli",
+      "file": "external/WebGoat/src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson3.java"
+    },
+    {
+      "vuln_class": "sqli",
+      "file": "external/WebGoat/src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson4.java"
+    },
+    {
+      "vuln_class": "sqli",
+      "file": "external/WebGoat/src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson5.java"
+    },
+    {
+      "vuln_class": "sqli",
+      "file": "external/WebGoat/src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson5b.java"
+    },
+    {
+      "vuln_class": "sqli",
+      "file": "external/WebGoat/src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson8.java"
+    },
+    {
+      "vuln_class": "sqli",
+      "file": "external/WebGoat/src/main/java/org/owasp/webgoat/lessons/sqlinjection/introduction/SqlInjectionLesson9.java"
+    },
+    {
+      "vuln_class": "sqli",
+      "file": "external/WebGoat/src/main/java/org/owasp/webgoat/lessons/sqlinjection/mitigation/Servers.java"
+    },
+    {
+      "vuln_class": "sqli",
+      "file": "external/WebGoat/src/main/java/org/owasp/webgoat/lessons/sqlinjection/advanced/SqlInjectionLesson6a.java"
+    },
+    {
+      "vuln_class": "sqli",
+      "file": "external/WebGoat/src/main/java/org/owasp/webgoat/lessons/sqlinjection/advanced/SqlInjectionLesson6a.java"
+    },
+    {
+      "vuln_class": "deserialization",
+      "file": "external/WebGoat/src/main/java/org/owasp/webgoat/lessons/vulnerablecomponents/VulnerableComponentsLesson.java"
+    },
+    {
+      "vuln_class": "path-traversal",
+      "file": "external/WebGoat/src/main/java/org/owasp/webgoat/webwolf/FileServer.java"
+    },
+    {
+      "vuln_class": "xss-stored-dom",
+      "file": "external/WebGoat/src/main/resources/lessons/xxe/js/xxe.js"
+    },
+    {
+      "vuln_class": "xss-dom",
+      "file": "external/WebGoat/src/main/resources/webgoat/static/js/goatApp/view/LessonContentView.js"
+    }
+  ],
+  "chains": 2,
+  "multi_file_chains": 2,
+  "structural_missed": [],
+  "reasoning_missed": [
+    {
+      "id": "wg-idor-view-other-profile",
+      "vuln_class": "idor",
+      "file": "src/main/java/org/owasp/webgoat/lessons/idor/IDORViewOtherProfile.java"
+    }
+  ],
+  "structural_missed_share": 0,
+  "structural_proof_rate": 0.9117647058823529,
+  "candidate_path_hit_rate": 0.6470588235294118,
+  "call_resolution_ratio": 0.09125650655597285
+}
