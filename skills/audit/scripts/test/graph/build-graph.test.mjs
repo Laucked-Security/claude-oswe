@@ -494,6 +494,15 @@ test("(6) a bare child under a slash-ending mount keeps the mount path as is: Dj
   assert.deepEqual(nodesOf(graph, "route").map((r) => r.path_pattern).sort(), ["/api/", "/api/x/"]);
 });
 
+test("CLI: an unwritable --out after parsing exits 2 with a message, not a native abort", (t) => {
+  const dir = tempDir(t, "oswe-build-graph-cli-");
+  const inFile = join(dir, "in.json");
+  writeFileSync(inFile, JSON.stringify({ projectDir: NODE_FIXTURE, scope_realpath: NODE_FIXTURE, stacks: ["node"], frameworks: ["express"], referencesDir: REFERENCES_DIR }));
+  const r = spawnSync(process.execPath, [CLI, "--file", inFile, "--out", join(dir, "missing", "out.json")], { encoding: "utf8" });
+  assert.equal(r.status, 2, r.stderr);
+  assert.match(r.stderr, /^cannot write --out: /);
+});
+
 // ---- (7) cache ------------------------------------------------------------------------------------
 
 test("(7) cache: a second CLI run hits; editing the reference page or tsconfig.json misses", async (t) => {
