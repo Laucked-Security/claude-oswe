@@ -1000,3 +1000,19 @@ test("verify_level is part of the input digest only when present", () => {
   assert.equal(verdictsInputDigest({ ...input, verify_level: undefined }), sha256Hex(canonicalize(input)));
   assert.notEqual(verdictsInputDigest({ ...input, verify_level: "high" }), verdictsInputDigest({ ...input, verify_level: "all" }));
 });
+
+test("CLI: an input without verify_level is applied as high, with a warning on stderr", () => {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "oswe-av-level-")));
+  const inP = join(dir, "in.json");
+  const input = { findings: [finding("OSWE-1", "Low")], chains: [], batches: [] };
+  const call = (o) => {
+    writeFileSync(inP, JSON.stringify(o));
+    return spawnSync(process.execPath, [CLI, "--file", inP, "--out", join(dir, "out.json")], { encoding: "utf8" });
+  };
+  const without = call(input);
+  assert.equal(without.status, 0);
+  assert.match(without.stderr, /verify_level missing/);
+  const given = call({ ...input, verify_level: "high" });
+  assert.equal(given.status, 0);
+  assert.equal(given.stderr, "");
+});

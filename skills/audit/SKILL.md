@@ -511,7 +511,8 @@ invocation** §6's preflight loop already settled — once that loop reached `ok
 it printed to stdout** (captured in Step B; the temp `--out` file is gone by then). The invocation,
 for reference and for the preflight loop: write a single JSON input
 `{ "findings": [...], "chains": [...], "batches": [...], "verify_level": "<verifyLevel>" }` (the bound
-wrappers from §6, and **always** the level read in §0, even the default) to a literal temp path and run the tested CLI (a process, not an importable tool), passing the §5.5 structural
+wrappers from §6, and **always** the level read in §0, even the default; a
+`verify_level missing` warning on stderr means you forgot it: fix the input and re-run) to a literal temp path and run the tested CLI (a process, not an importable tool), passing the §5.5 structural
 file with `--structural` (the preflight loop and the final run use this **same** command; the trap
 does **not** remove the structural file — it is purged with `.oswe/tmp/` at the end):
 
@@ -576,7 +577,7 @@ to `provisional_severity` only for `not-requested` items). See Report format bel
 **Then emit the canonical `report.json` (alongside the `.md`, same basename).** This is the
 machine-readable artifact downstream tooling (benchmark ledger, baseline/diff, exports) keys on.
 Build a **`[REDACTED]`-safe parts object** `{ run, coverage, findings, chains, verdicts,
-lead_adjudications, app_graph }` — `run` = `{ run_id, generated: "YYYY-MM-DD", scope }`; `coverage` = the
+lead_adjudications, app_graph }` — `run` = `{ run_id, generated: "YYYY-MM-DD", scope, verify_level: "<verifyLevel from §0>" }`; `coverage` = the
 aggregated analyzer coverage (`analyzed`, `skipped`); `findings`/`chains`/`verdicts` = the final
 validated objects; `lead_adjudications` = the per-lead outcomes (only when `--sarif` leads were
 ingested); `app_graph` (SP10, always present) = `{ "available": true, "stats": <graph.stats, verbatim> }`
@@ -709,10 +710,12 @@ path; if `node` is missing the audit has already aborted.) `.oswe/tmp/` is gitig
     `structural: absent` = confidence capped to `to verify`). A chain carrying `structural: member cap`
     shows that note in its Exploit chains block.
 - **Hygiene / Trust-boundary (CWE-501)**: a **separate** section, placed after exploit findings and
-  visually distinct, for accepted findings with `vuln_class:”trust-boundary”`. These are
+  visually distinct, for **every non-rejected** finding with `vuln_class:”trust-boundary”`. These are
   **non-exploitable hygiene findings** (attacker data written into trusted/session state), always
   **Low/Info**, and **never** part of an exploit chain or the unauth-RCE verdict. Show each entry with
-  its `source`→`sink` (file:line) and `final_severity`. **If there are none, omit this section.**
+  its `source`→`sink` (file:line), its `verification_status` and its severity: `final_severity` for
+  `accepted`/`downgraded`, `provisional_severity` marked **unverified** for `not-requested` (the usual case
+  below `--verify all`). **If there are none, omit this section.**
 - **Coverage**: analyzed vs skipped + reason. This is where **everything that was NOT a clean
   refutation** is recorded with its cause, sourced from `applyVerdicts`'s **`gaps[]`** plus the
   decisions whose `outcome` is `not-requested`:

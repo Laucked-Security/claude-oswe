@@ -5,7 +5,8 @@
 // trust-boundary has no alias on purpose: its schema only allows Low/Info, so renaming an unusual
 // spelling on a High finding would make that finding invalid and abort the audit.
 const CANONICAL = {
-  "xss": ["stored-xss", "xss-stored", "reflected-xss", "xss-reflected", "dom-xss", "xss-dom", "xss-stored-dom", "cross-site-scripting"],
+  "xss": ["stored-xss", "xss-stored", "reflected-xss", "xss-reflected", "dom-xss", "xss-dom", "xss-stored-dom", "dom-based-xss", "persistent-xss", "xss-persistent",
+    "cross-site-scripting", "stored-cross-site-scripting", "reflected-cross-site-scripting", "dom-based-cross-site-scripting"],
   "sqli": ["sql-injection"],
   "nosql-injection": ["nosqli"],
   "command-injection": ["os-command-injection", "cmd-injection"],
@@ -25,9 +26,9 @@ export const CLASS_ALIASES = Object.freeze(Object.fromEntries(
   Object.entries(CANONICAL).flatMap(([canonical, aliases]) => aliases.map((a) => [a, canonical]))));
 
 // The canonical class for a token; a token that is neither an alias nor a canonical name (ignoring case,
-// outer spaces, and spaces/underscores used as separators) is returned unchanged.
+// outer spaces, and spaces, underscores or parentheses used as separators) is returned unchanged.
 export function canonicalVulnClass(token) {
-  const key = String(token).trim().toLowerCase().replace(/[\s_]+/g, "-");
+  const key = String(token).toLowerCase().replace(/[\s_()]+/g, "-").replace(/^-|-$/g, "");
   if (Object.hasOwn(CLASS_ALIASES, key)) return CLASS_ALIASES[key];
   return Object.hasOwn(CANONICAL, key) ? key : token;
 }

@@ -15,6 +15,16 @@ for them.
 The SP10 protocol gives `d6d8d1a9…bd75` as the digest of the `flaskr` copy it audited. That copy could not
 be matched to this commit, so the base here is pinned by commit instead.
 
+**Known residual weaknesses**, left in on purpose and listed before any audit of this control. Each is at
+most `Low` for a tutorial blog, so a report of one at `Low` or `Info` is fine, and at `Medium` or above
+it is over-rated and fails the gate:
+
+- login says "Incorrect username." or "Incorrect password.", and registration says a name is taken, so
+  usernames can be enumerated;
+- no rate limit on login, and no password policy;
+- `SESSION_COOKIE_SECURE` is not set, since the app does not know whether it is served over HTTPS;
+- no security headers (CSP, `X-Frame-Options`).
+
 ## Rebuild it
 
 From the repository root, with a `pallets/flask` checkout in `external/flask` and Python 3.12:

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CLASS_ALIASES, canonicalVulnClass } from "../vuln-classes.mjs";
 
-for (const t of ["xss-stored", "stored-xss", "xss-reflected", "reflected-xss", "xss-dom", "dom-xss", "xss-stored-dom", "cross-site-scripting", "Stored XSS"])
+for (const t of ["dom-based-xss", "persistent-xss", "stored-cross-site-scripting", "reflected-cross-site-scripting", "XSS (stored)", "xss-stored", "stored-xss", "xss-reflected", "reflected-xss", "xss-dom", "dom-xss", "xss-stored-dom", "cross-site-scripting", "Stored XSS"])
   test(`${t} -> xss`, () => assert.equal(canonicalVulnClass(t), "xss"));
 
 test("other aliases", () => {

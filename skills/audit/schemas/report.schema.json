@@ -13,6 +13,7 @@
         "run_id": { "type": "string", "minLength": 1 },
         "generated": { "type": "string", "minLength": 1 },
         "scope": { "type": "array", "items": { "type": "string" } },
+        "verify_level": { "enum": ["high", "medium", "all"] },
         "benchmark_test_ids": { "type": "array", "items": { "type": "string", "pattern": "^BenchmarkTest[0-9]{5}$" }, "uniqueItems": true },
         "path_map": { "type": "object" }
       }

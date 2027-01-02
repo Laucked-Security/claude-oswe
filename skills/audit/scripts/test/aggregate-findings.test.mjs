@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { aggregateFindings, aggregateVersionDigest } from "../aggregate-findings.mjs";
-import { helperVersionDigest } from "../cache-wrap.mjs";
+import { helperVersionDigest, sha256Hex } from "../cache-wrap.mjs";
 import { validate } from "../validate-output.mjs";
 
 const CLI = fileURLToPath(new URL("../aggregate-findings.mjs", import.meta.url));
@@ -252,5 +252,6 @@ test("stored-xss and xss on the same flow merge into one xss finding", () => {
 });
 
 test("the cache version digest covers vuln-classes.mjs", () => {
-  assert.notEqual(aggregateVersionDigest(), helperVersionDigest(CLI));
+  const vocabulary = fileURLToPath(new URL("../vuln-classes.mjs", import.meta.url));
+  assert.equal(aggregateVersionDigest(), sha256Hex(helperVersionDigest(CLI) + helperVersionDigest(vocabulary)));
 });

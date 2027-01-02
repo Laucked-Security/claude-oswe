@@ -30,8 +30,8 @@ positives on safe code, no exploit chain, no proof, no reproducibility. That's n
 `oswe` is built to **not do that**:
 
 - **Determinism where it matters.** Severity, dedup, and the "is this a Critical unauth-RCE?" decision
-  are **not** left to the model — they run in tested, dependency-free Node helpers with **1054 unit
-  tests** (977 pipeline + 77 benchmark, including two end-to-end replay tests that drive the full
+  are **not** left to the model — they run in tested, dependency-free Node helpers with **1061 unit
+  tests** (984 pipeline + 77 benchmark, including two end-to-end replay tests that drive the full
   helper chain via real CLIs with pre-baked responses — one for the no-cache path, one for the
   kill-then-resume cache path; 4 pipeline symlink tests skip where the OS denies symlink creation,
   e.g. unprivileged Windows). The model *finds*; the helpers *decide*.
@@ -304,7 +304,7 @@ The runtime validator [`skills/audit/scripts/validators.mjs`](skills/audit/scrip
 helper inlined). Run the suites (Node ≥ 20 only, no install):
 
 ```bash
-( cd skills/audit/scripts && node --test )          # 977 pipeline tests (4 symlink tests skip without symlink privileges)
+( cd skills/audit/scripts && node --test )          # 984 pipeline tests (4 symlink tests skip without symlink privileges)
 ( cd benchmark && node --test )                     # 77 benchmark-engine tests
 node .github/scripts/check-structure.mjs            # stacks / references / fixtures / graph extractors + goldens gate
 node .github/scripts/check-vendor.mjs               # vendored tree-sitter: MANIFEST.json hashes + 10 MiB budget

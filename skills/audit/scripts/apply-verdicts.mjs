@@ -496,6 +496,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     input = { ...input, structural };
   }
 
+  // A forgotten level must not pass for a deliberate "high".
+  if (input && typeof input === "object" && input.verify_level === undefined)
+    process.stderr.write("apply-verdicts: verify_level missing from the input, applying \"high\" (pass the level parsed from --verify)\n");
+
   if (checkpointDir) {
     const inputDigest = verdictsInputDigest(input);
     const versionDigest = helperVersionDigest(fileURLToPath(import.meta.url));
