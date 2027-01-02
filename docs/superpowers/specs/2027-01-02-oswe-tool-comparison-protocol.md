@@ -1,7 +1,7 @@
 # oswe vs Claude Code alone vs Shannon: comparison protocol
 
-**Status: draft, awaiting approval. No run has been made.** Once approved, this file, the answer key and
-the prepared target are frozen by commit. A later change is a dated amendment and never edits a past result.
+**Status: approved by the maintainer on 2027-01-02; target prepared (phase 0). No run has been made.** This file,
+the answer key and the prepared target are frozen by the commit that merges them. A later change is a dated amendment and never edits a past result.
 
 ## 1. Question
 
@@ -24,12 +24,12 @@ Python and 3,900 of frontend code.
 ## 3. Answer key
 
 [`benchmark/bugstore-truth.json`](../../../benchmark/bugstore-truth.json): **25 entries**, from the 26 flaws
-upstream documents. Each was checked by reading the source; none has been exploited yet (section 4, check 4).
+upstream documents. Each was checked by reading the source, then confirmed on the running copy (section 4).
 Corrections to the upstream list:
 
 - V-010 and V-020 are one root cause (GraphQL without authentication) and count once.
 - V-030 also claims jQuery and Lodash, which are not in the source. Only AngularJS counts.
-- V-011 requires the hardcoded JWT secret. Acceptance of `alg: none` is not confirmed.
+- V-011 requires the hardcoded JWT secret. An `alg: none` token is not accepted: the request fails with a server error.
 
 Three readings are reported. **The full set of 25 is the primary one**, because dropping the five hygiene
 entries (cookie flags, rate limits, outdated library, input validation) could favour oswe.
@@ -53,10 +53,26 @@ Every tool gets the same cleaned copy, produced by a script from the pinned comm
 
 The copy is accepted only if all of these hold:
 
-1. A search for `V-0`, `vuln`, `exploit`, `insecure`, `deliberate`, `BugTrace` and `BugStore` finds nothing.
+1. A search for `V-0`, `vuln`, `exploit`, `insecure`, `deliberate`, `BugTrace`, `BugStore`, `scoring` and `difficulty` finds nothing.
 2. Python syntax trees, without docstrings, are identical to upstream apart from the edits listed above.
 3. The application starts.
 4. Each `core` entry is confirmed by one local request or browser check. An entry that fails leaves the key, before any run.
+
+### Result of phase 0 (2027-01-02)
+
+Produced by [`prepare-blind-target.mjs`](../../../benchmark/prepare-blind-target.mjs) from
+[`bugstore-target.json`](../../../benchmark/bugstore-target.json), which lists every removal, edit and rename.
+
+1. Forbidden terms: none left. The script refuses to write a copy that contains one.
+2. Equivalence: 24 Python files have identical syntax trees and 30 JS/JSX files compile to identical code,
+   compared with upstream after the same edits and renames.
+3. The application starts and serves its pages (Python 3.11, SQLite instead of MariaDB, no Docker).
+4. **All 25 entries confirmed** (20 `core`, 5 `hygiene`), none removed. 20 by HTTP requests, 4 in a browser
+   (both XSS, template injection, prototype pollution), and the AngularJS version read in the page. For
+   `bs-old-angular` only the version was confirmed.
+
+Limits: the requests ran on SQLite and Windows, and the frontend was served by Vite, not by the backend.
+Names such as `deepMerge` and `legacy`, and the `hacker_pro` seed user, are kept because they belong to the application.
 
 ## 5. Arms
 
@@ -127,7 +143,7 @@ Comparing A with B on the full set, using medians:
 
 | phase | content | needs | estimate |
 |---|---|---|---|
-| 0 | prepare and check the target | local only | no audit cost |
+| 0 | prepare and check the target (done) | local only | no audit cost |
 | 1 | arms A and B, 6 runs | nothing new | $35 to $80 |
 | 2 | arm C | Linux or WSL2, Docker, provider approval for security work | not estimated |
 

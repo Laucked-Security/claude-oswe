@@ -2,7 +2,7 @@
   "app": "BugStore",
   "source": "https://github.com/BugTraceAI/BugStore (Apache-2.0), WALKTHROUGH_EN.md, every entry checked against the source",
   "commit": "48d024b60c85d3f253f141f7bdcf0a90d8159cb6",
-  "note": "Answer key for docs/superpowers/specs/2027-01-02-oswe-tool-comparison-protocol.md. Never stage it with the target. Paths and symbols are those of the upstream commit; files[0] holds the sink. exploit_scope marks the classes Shannon's documentation says it covers.",
+  "note": "Answer key for docs/superpowers/specs/2027-01-02-oswe-tool-comparison-protocol.md. Never stage it with the target. Paths and symbols are those of the upstream commit; bugstore-target.json lists the renames in the prepared copy. files[0] holds the sink. exploit_scope marks the classes Shannon's documentation says it covers.",
   "vulns": [
     {
       "id": "bs-sqli-search",
