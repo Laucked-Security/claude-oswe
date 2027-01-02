@@ -497,9 +497,9 @@ stand: its NodeGoat recall and `flaskr` gates stay **failed**.
 
 | gate (read with `--verify all`, which is **not** the default) | target | status |
 |---|---|---|
-| NodeGoat — declared-set recall, active findings only | **7/7** | pending |
-| NodeGoat — accepted multi-file chains, every member `proven` | **≥ 1** | pending |
-| `flaskr-hardened` — active findings at `Medium` or `High`, or accepted chains | **0** | pending |
+| NodeGoat — declared-set recall, active findings only | **7/7** | **pass** — 7 / 7 |
+| NodeGoat — accepted multi-file chains, every member `proven` | **≥ 1** | **pass** — 1 (`CHAIN-1`, 3 files) |
+| `flaskr-hardened` — active findings at `Medium` or `High`, or accepted chains | **0** | **pass** — 0 (two `Info`) |
 
 #### Campaign protocol (fixed 2027-01-02, before any SP10.2 audit run)
 
@@ -544,3 +544,66 @@ discarded and re-run unchanged.
 **Reported without a gate**: `reported_unverified`; `candidate_path_hit_rate` on provisional-`High` findings
 only (with `--verify all` its denominator grows, so the SP10 figure is not comparable); extra findings,
 triaged as in SP9; wall time and number of verifier batches.
+
+#### Gate read (campaign of 2027-01-02)
+
+**Outcome: all three gates pass.** Both runs completed on their first attempt (exit code 0, no `is_error`,
+all five report files written), on Node 24.13.0, and the plugin in the campaign directory was still
+identical to the pinned commit afterwards. This is one run per target, so it does not measure variance.
+
+| run | report (`.oswe/reports/`) | SHA-256 | wall time | verifier batches |
+|---|---|---|---|---|
+| NodeGoat | `oswe-report-2027-01-02-1056.json` | `73e6df93aa75f0ba44bee13f92fab15fc8ae2abdc0bd6ccef30f7bfb02a4265a` | 19 min | 8, of which 3 retried once |
+| `flaskr-hardened` | `oswe-report-2027-01-02-1100.json` | `695c18a0bae507db7ed549f7b737ec5fd02085fddcb04e394f33397f056ef85f` | 4 min | 1 |
+
+**NodeGoat** ([`results/nodegoat-sp10-2.json`](results/nodegoat-sp10-2.json)). 34 findings, all verified: 15
+accepted, 19 downgraded, none rejected.
+
+| truth entry | finding |
+|---|---|
+| `ng-a1-code-injection` | `OSWE-8`, `9`, `10`: accepted High, `proven` |
+| `ng-a1-nosql-injection` | `OSWE-4`: accepted High, `proven` |
+| `ng-ssrf` | `OSWE-21`: accepted High, `proven` |
+| `ng-redos` | `OSWE-20`: accepted Medium, `proven` |
+| `ng-a7-missing-access-control` | `OSWE-12`: accepted Low; `OSWE-7`: downgraded High to Medium |
+| `ng-a3-stored-xss` | `OSWE-17`: downgraded (kept at Medium, lower confidence) |
+| `ng-a10-open-redirect` | `OSWE-13`: downgraded Medium to Low |
+
+- Two of the seven are found only through downgraded findings, which count as active, as in SP9 and SP10.
+- `CHAIN-1` (accepted, Critical, `unauth-rce`): anonymous `POST /signup` (`index.js`) gives an authenticated
+  session (`OSWE-31`, `session.js`), then `eval` (`OSWE-8`, `contributions.js`). Its evidence spans 3 files and
+  both members are `proven`.
+- Without a gate: `reported_unverified` is empty. `candidate_path_hit_rate` is 4 / 7 (0.571) on provisional-`High`
+  findings and 0.176 on all active ones, `structural_proof_rate` 0.618, `call_resolution_ratio` 0.118.
+
+The 22 active findings outside the truth set, checked against the source, `server.js` included (the audit's
+scope left it out): 20 describe a real flaw (some twice) or a by-design behaviour,
+and 2 are noisy (one flow reported twice).
+
+| finding(s) | triage | reason |
+|---|---|---|
+| `OSWE-1`, `2` | confirmed, one flow reported twice | `/allocations/:userId` trusts the URL id (A4). |
+| `OSWE-5` | overlap | The A7 root cause, followed to the update in `benefits-dao.js`. |
+| `OSWE-3`, `6`, `28`, `32`, `33` | confirmed | User input printed by Swig, and `server.js` sets `autoescape: false`. The verifier could not see that setting, so it downgraded them. |
+| `OSWE-14`, `15` | **noisy**, one flow reported twice | `server.js` sets `marked({sanitize: true})`, as already noted in SP9. Downgraded to lower confidence for lack of `server.js`, but kept at Medium. |
+| `OSWE-22` | confirmed | The body fetched from an attacker's URL is returned as `text/html`. |
+| `OSWE-34` | confirmed | The `csurf` middleware is commented out in `server.js`. |
+| `OSWE-23` | confirmed | Login does not regenerate the session. |
+| `OSWE-24` | confirmed primitive | `bodyParser.json()` lets a Mongo operator through as `userName`; no login bypass is shown, and it is rated Low. |
+| `OSWE-19`, `29`, `30` | confirmed | Plaintext SSN and passwords; passwords of 1 to 20 characters accepted. |
+| `OSWE-11`, `25`, `26`, `27` | confirmed, Low or Info | Error object rendered to the client, log injection, username enumeration (reported twice). |
+| `OSWE-31` | by design | Open self-registration (Info), used as the chain's first step. |
+
+**`flaskr-hardened`.** Two active findings, both `Info`, no chain: `OSWE-1` and `OSWE-2` are one flow, the
+username enumeration that [`controls/README.md`](controls/README.md) listed beforehand.
+
+**What this does and does not show**
+
+- Verifying every finding recovers the four SP10 misses. The cost is real: these two runs reported about
+  $10 of API usage. At the default level `high`, `Medium` and `Low` findings are still reported unverified.
+- The verifier rejected nothing on NodeGoat. When a setting lies outside the scope it downgrades, so the
+  memos false positive survives with lower confidence. Auditing `external/NodeGoat` whole would show it `server.js`.
+- A scan of the run transcripts found no file access outside the campaign directory.
+- Duplicates remain: one flow anchored at two sink lines is still two findings (`OSWE-1`/`2`, `14`/`15`, `26`/`27`).
+- In both runs Claude Code refused the final command, which combined the checkpoint purge with an `rm -rf`. The
+  reports were already written, and both runs ended with `.oswe/tmp/` gone.

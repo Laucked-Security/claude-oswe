@@ -264,11 +264,12 @@ What makes the result trustworthy rather than noisy:
 - the headline chain is reported as **"effectively-unauthenticated"** with the open-registration caveat
   stated, not inflated.
 
-The latest campaign (SP10) also shows the limits. On NodeGoat, 3 of the 7 declared vulnerabilities were
-reported and verified; the other four were reported but not sent to the verifier, which only checks
-`High` findings and chain members. On the Flask tutorial app (`flaskr`), our control, it reports one
-`Medium` finding: the tutorial's public default `SECRET_KEY`, which a deployer must replace. Details in
-[`benchmark/BENCHMARK.md`](benchmark/BENCHMARK.md).
+The latest campaigns also show the limits. With `--verify all` (SP10.2, one run), all 7 declared NodeGoat
+vulnerabilities were reported and kept by the verifier, with one false positive reported twice. At the
+default level (SP10), only 3 of 7 were verified; the other four were reported but not sent to the verifier,
+which then only checks `High` findings and chain members. On our control, a Flask tutorial app
+(`flaskr`) whose two known flaws we patched, it reports nothing above `Info`; on the original it reports
+one `Medium`, the public default `SECRET_KEY`. Details in [`benchmark/BENCHMARK.md`](benchmark/BENCHMARK.md).
 
 ---
 
