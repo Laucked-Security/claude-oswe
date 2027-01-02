@@ -30,8 +30,8 @@ positives on safe code, no exploit chain, no proof, no reproducibility. That's n
 `oswe` is built to **not do that**:
 
 - **Determinism where it matters.** Severity, dedup, and the "is this a Critical unauth-RCE?" decision
-  are **not** left to the model — they run in tested, dependency-free Node helpers with **982 unit
-  tests** (907 pipeline + 75 benchmark, including two end-to-end replay tests that drive the full
+  are **not** left to the model — they run in tested, dependency-free Node helpers with **1061 unit
+  tests** (984 pipeline + 77 benchmark, including two end-to-end replay tests that drive the full
   helper chain via real CLIs with pre-baked responses — one for the no-cache path, one for the
   kill-then-resume cache path; 4 pipeline symlink tests skip where the OS denies symlink creation,
   e.g. unprivileged Windows). The model *finds*; the helpers *decide*.
@@ -75,7 +75,14 @@ hash-checked in CI.
 /oswe:audit --sarif results.sarif        # also adjudicate a SAST's findings (Semgrep/CodeQL SARIF)
 /oswe:audit --sarif results.sarif src/api  # ...restricted to a sub-path
 /oswe:audit --concurrency 8              # raise analyzer/verifier throughput (1..16, default 4)
+/oswe:audit --verify all                 # verify every finding (high | medium | all, default high)
 ```
+
+`--verify` sets which findings get the independent verifier pass, besides chains and their members:
+`high` checks provisional `High` findings, `medium` adds `Medium`, `all` checks everything. Findings
+left out are still reported, marked `not-requested`. More verification costs more: on the SP10 campaign,
+`all` would have sent 18 more findings to the verifier on NodeGoat and 37 more on WebGoat, about 4 and
+8 extra batches.
 
 The audit **never auto-runs** (`disable-model-invocation: true`) — it triggers only on the explicit
 command. A timestamped report is written to `.oswe/reports/oswe-report-YYYY-MM-DD-HHMM.{md,html,json,sarif,xml}` —
@@ -257,11 +264,12 @@ What makes the result trustworthy rather than noisy:
 - the headline chain is reported as **"effectively-unauthenticated"** with the open-registration caveat
   stated, not inflated.
 
-The latest campaign (SP10) also shows the limits. On NodeGoat, 3 of the 7 declared vulnerabilities were
-reported and verified; the other four were reported but not sent to the verifier, which only checks
-`High` findings and chain members. On the Flask tutorial app (`flaskr`), our control, it reports one
-`Medium` finding: the tutorial's public default `SECRET_KEY`, which a deployer must replace. Details in
-[`benchmark/BENCHMARK.md`](benchmark/BENCHMARK.md).
+The latest campaigns also show the limits. With `--verify all` (SP10.2, one run), all 7 declared NodeGoat
+vulnerabilities were reported and kept by the verifier, with one false positive reported twice. At the
+default level (SP10), only 3 of 7 were verified; the other four were reported but not sent to the verifier,
+which then only checks `High` findings and chain members. On our control, a Flask tutorial app
+(`flaskr`) whose two known flaws we patched, it reports nothing above `Info`; on the original it reports
+one `Medium`, the public default `SECRET_KEY`. Details in [`benchmark/BENCHMARK.md`](benchmark/BENCHMARK.md).
 
 ---
 
@@ -297,8 +305,8 @@ The runtime validator [`skills/audit/scripts/validators.mjs`](skills/audit/scrip
 helper inlined). Run the suites (Node ≥ 20 only, no install):
 
 ```bash
-( cd skills/audit/scripts && node --test )          # 907 pipeline tests (4 symlink tests skip without symlink privileges)
-( cd benchmark && node --test )                     # 75 benchmark-engine tests
+( cd skills/audit/scripts && node --test )          # 984 pipeline tests (4 symlink tests skip without symlink privileges)
+( cd benchmark && node --test )                     # 77 benchmark-engine tests
 node .github/scripts/check-structure.mjs            # stacks / references / fixtures / graph extractors + goldens gate
 node .github/scripts/check-vendor.mjs               # vendored tree-sitter: MANIFEST.json hashes + 10 MiB budget
 ```

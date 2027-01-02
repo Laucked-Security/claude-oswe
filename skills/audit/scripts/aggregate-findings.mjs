@@ -5,6 +5,7 @@
 import { fileURLToPath } from "node:url";
 import { readFileSync, writeFileSync } from "node:fs";
 import { canonicalize, sha256Hex, helperVersionDigest, cacheLookup, cacheStore } from "./cache-wrap.mjs";
+import { canonicalVulnClass } from "./vuln-classes.mjs";
 
 const SEV = ["Info", "Low", "Medium", "High"];                 // analyzer never emits Critical
 const CONF = ["to verify", "likely", "strong static proof"];
@@ -30,6 +31,13 @@ const uniqSortedStrings = (arr) => [...new Set(arr)].sort(cmp);
 const ownCandidatePath = (f) =>
   typeof f.candidate_path_id === "string" && typeof f.partition_id === "string" && f.candidate_path_id.startsWith(`CP-${f.partition_id}-`);
 
+// Version digest of the cached output: it depends on this file AND on the class vocabulary, so editing
+// either between a kill and a resume recomputes the aggregation.
+export function aggregateVersionDigest() {
+  const digest = (name) => helperVersionDigest(fileURLToPath(new URL(name, import.meta.url)));
+  return sha256Hex(digest("./aggregate-findings.mjs") + digest("./vuln-classes.mjs"));
+}
+
 export function aggregateFindings(rawFindings) {
   const seen = new Set();
   for (const f of rawFindings) {
@@ -38,7 +46,8 @@ export function aggregateFindings(rawFindings) {
   }
 
   const groups = new Map();
-  for (const f of rawFindings) {
+  for (const rf of rawFindings) {
+    const f = { ...rf, vuln_class: canonicalVulnClass(rf.vuln_class) };
     const key = canon({ vuln_class: f.vuln_class, source: locKey(f.source), sink: locKey(f.sink) });
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(f);
@@ -112,7 +121,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 
   if (checkpointDir) {
     const inputDigest = sha256Hex(canonicalize(input));
-    const versionDigest = helperVersionDigest(fileURLToPath(import.meta.url));
+    const versionDigest = aggregateVersionDigest();
     const lookup = cacheLookup({ checkpointDir, helperName: "aggregate-findings", inputDigest, versionDigest, requiredPayloadKey: "output" });
     if (lookup.hit) {
       try { writeFileSync(args[oi + 1], JSON.stringify(lookup.wrapper.output, null, 2)); }
@@ -128,7 +137,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 
   if (checkpointDir && result.ok) {
     const inputDigest = sha256Hex(canonicalize(input));
-    const versionDigest = helperVersionDigest(fileURLToPath(import.meta.url));
+    const versionDigest = aggregateVersionDigest();
     try { cacheStore({ checkpointDir, helperName: "aggregate-findings", inputDigest, versionDigest, payload: { output: result } }); }
     catch (e) { process.stderr.write("aggregate-findings: cache store failed (non-fatal): " + e.message + "\n"); }
   }

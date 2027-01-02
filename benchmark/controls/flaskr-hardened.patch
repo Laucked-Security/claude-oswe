@@ -1,0 +1,218 @@
+diff --git a/flaskr/__init__.py b/flaskr/__init__.py
+index ab96e71..8f60161 100644
+--- a/flaskr/__init__.py
++++ b/flaskr/__init__.py
+@@ -1,25 +1,28 @@
+ import os
+ 
+ from flask import Flask
++from flask_wtf.csrf import CSRFProtect
+ 
+ 
+ def create_app(test_config=None):
+     """Create and configure an instance of the Flask application."""
+     app = Flask(__name__, instance_relative_config=True)
+     app.config.from_mapping(
+-        # a default secret that should be overridden by instance config
+-        SECRET_KEY="dev",
+         # store the database in the instance folder
+         DATABASE=os.path.join(app.instance_path, "flaskr.sqlite"),
++        SESSION_COOKIE_SAMESITE="Lax",
+     )
+ 
+     if test_config is None:
+-        # load the instance config, if it exists, when not testing
+-        app.config.from_pyfile("config.py", silent=True)
++        # no default: the app must not start without its own secret
++        app.config["SECRET_KEY"] = os.environ["FLASKR_SECRET_KEY"]
+     else:
+         # load the test config if passed in
+         app.config.update(test_config)
+ 
++    # every POST needs a CSRF token
++    CSRFProtect(app)
++
+     # ensure the instance folder exists
+     os.makedirs(app.instance_path, exist_ok=True)
+ 
+diff --git a/flaskr/auth.py b/flaskr/auth.py
+index 34c03a2..e8b9029 100644
+--- a/flaskr/auth.py
++++ b/flaskr/auth.py
+@@ -109,7 +109,7 @@ def login():
+     return render_template("auth/login.html")
+ 
+ 
+-@bp.route("/logout")
++@bp.route("/logout", methods=("POST",))
+ def logout():
+     """Clear the current session, including the stored user id."""
+     session.clear()
+diff --git a/flaskr/templates/auth/login.html b/flaskr/templates/auth/login.html
+index b326b5a..cfd773c 100644
+--- a/flaskr/templates/auth/login.html
++++ b/flaskr/templates/auth/login.html
+@@ -6,6 +6,7 @@
+ 
+ {% block content %}
+   <form method="post">
++    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+     <label for="username">Username</label>
+     <input name="username" id="username" required>
+     <label for="password">Password</label>
+diff --git a/flaskr/templates/auth/register.html b/flaskr/templates/auth/register.html
+index 4320e17..0709937 100644
+--- a/flaskr/templates/auth/register.html
++++ b/flaskr/templates/auth/register.html
+@@ -6,6 +6,7 @@
+ 
+ {% block content %}
+   <form method="post">
++    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+     <label for="username">Username</label>
+     <input name="username" id="username" required>
+     <label for="password">Password</label>
+diff --git a/flaskr/templates/base.html b/flaskr/templates/base.html
+index f09e926..3c628c2 100644
+--- a/flaskr/templates/base.html
++++ b/flaskr/templates/base.html
+@@ -6,7 +6,11 @@
+   <ul>
+     {% if g.user %}
+       <li><span>{{ g.user['username'] }}</span>
+-      <li><a href="{{ url_for('auth.logout') }}">Log Out</a>
++      <li>
++        <form action="{{ url_for('auth.logout') }}" method="post">
++          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
++          <input type="submit" value="Log Out">
++        </form>
+     {% else %}
+       <li><a href="{{ url_for('auth.register') }}">Register</a>
+       <li><a href="{{ url_for('auth.login') }}">Log In</a>
+diff --git a/flaskr/templates/blog/create.html b/flaskr/templates/blog/create.html
+index 88e31e4..36e128f 100644
+--- a/flaskr/templates/blog/create.html
++++ b/flaskr/templates/blog/create.html
+@@ -6,6 +6,7 @@
+ 
+ {% block content %}
+   <form method="post">
++    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+     <label for="title">Title</label>
+     <input name="title" id="title" value="{{ request.form['title'] }}" required>
+     <label for="body">Body</label>
+diff --git a/flaskr/templates/blog/update.html b/flaskr/templates/blog/update.html
+index 2c405e6..9df3404 100644
+--- a/flaskr/templates/blog/update.html
++++ b/flaskr/templates/blog/update.html
+@@ -6,6 +6,7 @@
+ 
+ {% block content %}
+   <form method="post">
++    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+     <label for="title">Title</label>
+     <input name="title" id="title" value="{{ request.form['title'] or post['title'] }}" required>
+     <label for="body">Body</label>
+@@ -14,6 +15,7 @@
+   </form>
+   <hr>
+   <form action="{{ url_for('blog.delete', id=post['id']) }}" method="post">
++    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+     <input class="danger" type="submit" value="Delete" onclick="return confirm('Are you sure?');">
+   </form>
+ {% endblock %}
+diff --git a/pyproject.toml b/pyproject.toml
+index ca31e53..c2c0fb6 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -8,6 +8,7 @@ maintainers = [{name = "Pallets", email = "contact@palletsprojects.com"}]
+ classifiers = ["Private :: Do Not Upload"]
+ dependencies = [
+     "flask",
++    "flask-wtf",
+ ]
+ 
+ [project.urls]
+diff --git a/tests/conftest.py b/tests/conftest.py
+index 6bf62f0..08e6851 100644
+--- a/tests/conftest.py
++++ b/tests/conftest.py
+@@ -18,7 +18,14 @@ def app():
+     # create a temporary file to isolate the database for each test
+     db_fd, db_path = tempfile.mkstemp()
+     # create the app with common test config
+-    app = create_app({"TESTING": True, "DATABASE": db_path})
++    app = create_app(
++        {
++            "TESTING": True,
++            "DATABASE": db_path,
++            "SECRET_KEY": "test",
++            "WTF_CSRF_ENABLED": False,
++        }
++    )
+ 
+     # create the database and load test data
+     with app.app_context():
+@@ -54,7 +61,7 @@ class AuthActions:
+         )
+ 
+     def logout(self):
+-        return self._client.get("/auth/logout")
++        return self._client.post("/auth/logout")
+ 
+ 
+ @pytest.fixture
+diff --git a/tests/test_factory.py b/tests/test_factory.py
+index 9b7ca57..88487cd 100644
+--- a/tests/test_factory.py
++++ b/tests/test_factory.py
+@@ -1,8 +1,9 @@
+ from flaskr import create_app
+ 
+ 
+-def test_config():
++def test_config(monkeypatch):
+     """Test create_app without passing test config."""
++    monkeypatch.setenv("FLASKR_SECRET_KEY", "test")
+     assert not create_app().testing
+     assert create_app({"TESTING": True}).testing
+ 
+diff --git b/tests/test_hardening.py b/tests/test_hardening.py
+new file mode 100644
+index 0000000..8fcc9de
+--- /dev/null
++++ b/tests/test_hardening.py
+@@ -0,0 +1,33 @@
++import pytest
++
++from flaskr import create_app
++
++
++def test_secret_key_is_required(monkeypatch):
++    monkeypatch.delenv("FLASKR_SECRET_KEY", raising=False)
++    with pytest.raises(KeyError, match="FLASKR_SECRET_KEY"):
++        create_app()
++
++
++def test_post_without_csrf_token_is_rejected():
++    client = create_app({"TESTING": True, "SECRET_KEY": "test"}).test_client()
++    response = client.post("/auth/login", data={"username": "a", "password": "a"})
++    assert response.status_code == 400
++
++
++def test_logout_rejects_get(client):
++    assert client.get("/auth/logout").status_code == 405
++
++
++@pytest.mark.parametrize("path", ("/auth/login", "/auth/register"))
++def test_anonymous_forms_carry_a_token(client, path):
++    assert client.get(path).data.count(b'name="csrf_token"') == 1
++
++
++# the logged-in pages also hold the logout form of base.html
++@pytest.mark.parametrize(("path", "forms"), (("/create", 2), ("/1/update", 3)))
++def test_logged_in_forms_carry_a_token(client, auth, path, forms):
++    auth.login()
++    page = client.get(path).data
++    assert page.count(b"<form") == forms
++    assert page.count(b'name="csrf_token"') == forms

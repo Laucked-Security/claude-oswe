@@ -949,3 +949,70 @@ test("an accepted chain with a capped member follows the min-member rule, no cha
   assert.equal(r.chains[0].confidence, "to verify");
   assert.equal("verification_notes" in r.chains[0], false);
 });
+
+// ---- SP10.2: verify_level -------------------------------------------------------------------------
+
+const lone = (verify_level, sev = "Medium") => applyVerdicts({ findings: [finding("OSWE-1", sev)], chains: [], batches: [], verify_level });
+
+test("verify_level omitted or high: an undispatched Medium is allowed", () => {
+  assert.equal(lone(undefined).ok, true);
+  assert.equal(lone("high").ok, true);
+});
+
+test("verify_level medium/all: an undispatched Medium is an orchestrator-input error", () => {
+  for (const l of ["medium", "all"]) {
+    const r = lone(l);
+    assert.equal(r.error_kind, "orchestrator-input");
+    assert.match(r.error, /required target finding:OSWE-1 was not dispatched/);
+  }
+});
+
+test("verify_level medium leaves Low optional, all requires Low and Info", () => {
+  assert.equal(lone("medium", "Low").ok, true);
+  assert.equal(lone("all", "Low").ok, false);
+  assert.equal(lone("all", "Info").ok, false);
+});
+
+test("an undispatched High is refused at every verify_level", () => {
+  for (const l of [undefined, "high", "medium", "all"]) assert.equal(lone(l, "High").ok, false);
+});
+
+test("an unknown verify_level is an orchestrator-input error", () => {
+  for (const l of ["everything", "ALL", "toString", null]) {
+    const r = lone(l, "Low");
+    assert.equal(r.error_kind, "orchestrator-input");
+    assert.match(r.error, /verify_level/);
+  }
+});
+
+test("verify_level all with an errored batch: finding not-requested + gap", () => {
+  const r = applyVerdicts({
+    findings: [finding("OSWE-1", "Low")], chains: [], verify_level: "all",
+    batches: [{ batch_id: "B1", expected_targets: [{ target_type: "finding", target_id: "OSWE-1" }], response: { status: "error", verdicts: [] } }]
+  });
+  assert.equal(r.ok, true);
+  assert.equal(r.findings[0].verification_status, "not-requested");
+  assert.equal(r.gaps.length, 1);
+});
+
+test("verify_level is part of the input digest only when present", () => {
+  const input = { findings: [finding("OSWE-1", "Low")], chains: [], batches: [] };
+  assert.equal(verdictsInputDigest({ ...input, verify_level: undefined }), sha256Hex(canonicalize(input)));
+  assert.notEqual(verdictsInputDigest({ ...input, verify_level: "high" }), verdictsInputDigest({ ...input, verify_level: "all" }));
+});
+
+test("CLI: an input without verify_level is applied as high, with a warning on stderr", () => {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "oswe-av-level-")));
+  const inP = join(dir, "in.json");
+  const input = { findings: [finding("OSWE-1", "Low")], chains: [], batches: [] };
+  const call = (o) => {
+    writeFileSync(inP, JSON.stringify(o));
+    return spawnSync(process.execPath, [CLI, "--file", inP, "--out", join(dir, "out.json")], { encoding: "utf8" });
+  };
+  const without = call(input);
+  assert.equal(without.status, 0);
+  assert.match(without.stderr, /verify_level missing/);
+  const given = call({ ...input, verify_level: "high" });
+  assert.equal(given.status, 0);
+  assert.equal(given.stderr, "");
+});

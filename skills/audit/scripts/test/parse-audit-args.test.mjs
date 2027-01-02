@@ -22,7 +22,7 @@ function call(rawArgs) {
 test("empty raw_args -> defaults (scope:null, sarifPath:null, concurrency:4)", () => {
   const r = call("");
   assert.equal(r.code, 0);
-  assert.deepEqual(r.out, { ok: true, error: null, scope: null, sarifPath: null, concurrency: 4 });
+  assert.deepEqual(r.out, { ok: true, error: null, scope: null, sarifPath: null, concurrency: 4, verifyLevel: "high" });
 });
 
 test("whitespace-only raw_args -> same defaults", () => {
@@ -110,3 +110,18 @@ test("missing --file flag -> exit 2 usage", () => {
   const r = spawnSync(process.execPath, [CLI], { encoding: "utf8" });
   assert.equal(r.status, 2);
 });
+
+test("--verify all src/api", () => {
+  const r = call("--verify all src/api");
+  assert.equal(r.code, 0);
+  assert.equal(r.out.verifyLevel, "all");
+  assert.equal(r.out.scope, "src/api");
+});
+
+for (const bad of ["--verify", "--verify low", "--verify ALL", "--verify --concurrency 2"])
+  test(`${bad} -> exit 1`, () => {
+    const r = call(bad);
+    assert.equal(r.code, 1);
+    assert.match(r.stderr, /--verify must be one of high, medium, all/);
+    assert.equal(r.out.verifyLevel, "high");
+  });

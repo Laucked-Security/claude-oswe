@@ -1,5 +1,5 @@
 // Deterministic $ARGUMENTS parser. Reads { raw_args } from --file, writes
-// { ok, error, scope, sarifPath, concurrency } to --out. Exit codes:
+// { ok, error, scope, sarifPath, concurrency, verifyLevel } to --out. Exit codes:
 //   0 ok / 1 invalid args / 2 IO|usage. No FS access on the parsed values.
 import { fileURLToPath } from "node:url";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -38,14 +38,17 @@ export function tokenize(raw) {
   return tokens;
 }
 
+const VERIFY_LEVELS = ["high", "medium", "all"];
+
 export function parseArgs(rawArgs) {
   let tokens;
   try { tokens = tokenize(rawArgs || ""); }
-  catch (e) { return { ok: false, error: e.message, scope: null, sarifPath: null, concurrency: 4 }; }
+  catch (e) { return { ok: false, error: e.message, scope: null, sarifPath: null, concurrency: 4, verifyLevel: "high" }; }
 
   let scope = null;
   let sarifPath = null;
   let concurrency = 4;
+  let verifyLevel = "high";
   const positionals = [];
 
   for (let i = 0; i < tokens.length; i++) {
@@ -53,32 +56,38 @@ export function parseArgs(rawArgs) {
     if (t === "--concurrency") {
       const v = tokens[++i];
       if (v === undefined || !/^\d+$/.test(v)) {
-        return { ok: false, error: `--concurrency requires a positive integer, got: ${v}`, scope: null, sarifPath: null, concurrency: 4 };
+        return { ok: false, error: `--concurrency requires a positive integer, got: ${v}`, scope: null, sarifPath: null, concurrency: 4, verifyLevel: "high" };
       }
       const n = parseInt(v, 10);
       if (!(n >= 1 && n <= 16)) {
-        return { ok: false, error: `--concurrency must be in 1..16, got: ${n}`, scope: null, sarifPath: null, concurrency: 4 };
+        return { ok: false, error: `--concurrency must be in 1..16, got: ${n}`, scope: null, sarifPath: null, concurrency: 4, verifyLevel: "high" };
       }
       concurrency = n;
     } else if (t === "--sarif") {
       const v = tokens[++i];
       if (v === undefined) {
-        return { ok: false, error: "--sarif requires a path argument", scope: null, sarifPath: null, concurrency: 4 };
+        return { ok: false, error: "--sarif requires a path argument", scope: null, sarifPath: null, concurrency: 4, verifyLevel: "high" };
       }
       sarifPath = v;
+    } else if (t === "--verify") {
+      const v = tokens[++i];
+      if (!VERIFY_LEVELS.includes(v)) {
+        return { ok: false, error: `--verify must be one of ${VERIFY_LEVELS.join(", ")}, got: ${v}`, scope: null, sarifPath: null, concurrency: 4, verifyLevel: "high" };
+      }
+      verifyLevel = v;
     } else if (t.startsWith("--")) {
-      return { ok: false, error: `unknown flag: ${t}`, scope: null, sarifPath: null, concurrency: 4 };
+      return { ok: false, error: `unknown flag: ${t}`, scope: null, sarifPath: null, concurrency: 4, verifyLevel: "high" };
     } else {
       positionals.push(t);
     }
   }
 
   if (positionals.length > 1) {
-    return { ok: false, error: "too many positional arguments (only one scope allowed)", scope: null, sarifPath: null, concurrency: 4 };
+    return { ok: false, error: "too many positional arguments (only one scope allowed)", scope: null, sarifPath: null, concurrency: 4, verifyLevel: "high" };
   }
   if (positionals.length === 1) scope = positionals[0];
 
-  return { ok: true, error: null, scope, sarifPath, concurrency };
+  return { ok: true, error: null, scope, sarifPath, concurrency, verifyLevel };
 }
 
 // CLI

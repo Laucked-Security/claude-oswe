@@ -1,0 +1,141 @@
+{
+  "total": 7,
+  "found": [
+    {
+      "id": "ng-a1-code-injection",
+      "vuln_class": "code-injection",
+      "file": "app/routes/contributions.js"
+    },
+    {
+      "id": "ng-a1-nosql-injection",
+      "vuln_class": "nosql-injection",
+      "file": "app/data/allocations-dao.js"
+    },
+    {
+      "id": "ng-a3-stored-xss",
+      "vuln_class": "xss",
+      "file": "app/routes/profile.js"
+    },
+    {
+      "id": "ng-redos",
+      "vuln_class": "redos",
+      "file": "app/routes/profile.js"
+    },
+    {
+      "id": "ng-ssrf",
+      "vuln_class": "ssrf",
+      "file": "app/routes/research.js"
+    },
+    {
+      "id": "ng-a10-open-redirect",
+      "vuln_class": "open-redirect",
+      "file": "app/routes/index.js"
+    },
+    {
+      "id": "ng-a7-missing-access-control",
+      "vuln_class": "access-control",
+      "file": "app/routes/index.js"
+    }
+  ],
+  "missed": [],
+  "recall": 1,
+  "extra": [
+    {
+      "vuln_class": "idor",
+      "file": "external/NodeGoat/app/data/allocations-dao.js"
+    },
+    {
+      "vuln_class": "idor",
+      "file": "external/NodeGoat/app/routes/allocations.js"
+    },
+    {
+      "vuln_class": "xss",
+      "file": "external/NodeGoat/app/views/allocations.html"
+    },
+    {
+      "vuln_class": "broken-access-control",
+      "file": "external/NodeGoat/app/data/benefits-dao.js"
+    },
+    {
+      "vuln_class": "xss",
+      "file": "external/NodeGoat/app/views/benefits.html"
+    },
+    {
+      "vuln_class": "information-disclosure",
+      "file": "external/NodeGoat/app/views/error-template.html"
+    },
+    {
+      "vuln_class": "xss",
+      "file": "external/NodeGoat/app/routes/memos.js"
+    },
+    {
+      "vuln_class": "xss",
+      "file": "external/NodeGoat/app/views/memos.html"
+    },
+    {
+      "vuln_class": "sensitive-data-exposure",
+      "file": "external/NodeGoat/app/data/profile-dao.js"
+    },
+    {
+      "vuln_class": "xss",
+      "file": "external/NodeGoat/app/routes/research.js"
+    },
+    {
+      "vuln_class": "session-fixation",
+      "file": "external/NodeGoat/app/routes/session.js"
+    },
+    {
+      "vuln_class": "nosql-injection",
+      "file": "external/NodeGoat/app/data/user-dao.js"
+    },
+    {
+      "vuln_class": "log-injection",
+      "file": "external/NodeGoat/app/routes/session.js"
+    },
+    {
+      "vuln_class": "user-enumeration",
+      "file": "external/NodeGoat/app/routes/session.js"
+    },
+    {
+      "vuln_class": "user-enumeration",
+      "file": "external/NodeGoat/app/views/login.html"
+    },
+    {
+      "vuln_class": "xss",
+      "file": "external/NodeGoat/app/views/login.html"
+    },
+    {
+      "vuln_class": "insecure-credential-storage",
+      "file": "external/NodeGoat/app/data/user-dao.js"
+    },
+    {
+      "vuln_class": "weak-password-policy",
+      "file": "external/NodeGoat/app/routes/session.js"
+    },
+    {
+      "vuln_class": "broken-authentication",
+      "file": "external/NodeGoat/app/routes/session.js"
+    },
+    {
+      "vuln_class": "xss",
+      "file": "external/NodeGoat/app/views/layout.html"
+    },
+    {
+      "vuln_class": "xss",
+      "file": "external/NodeGoat/app/views/signup.html"
+    },
+    {
+      "vuln_class": "csrf",
+      "file": "external/NodeGoat/app/views/contributions.html"
+    }
+  ],
+  "chains": 1,
+  "multi_file_chains": 1,
+  "structural_missed": [],
+  "reasoning_missed": [],
+  "structural_missed_share": null,
+  "structural_proof_rate": 0.6176470588235294,
+  "candidate_path_hit_rate": 0.17647058823529413,
+  "call_resolution_ratio": 0.11790393013100436,
+  "reported_unverified": []
+}

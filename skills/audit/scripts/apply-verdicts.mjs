@@ -1,5 +1,5 @@
 // Deterministic application of verifier verdicts to findings and chains. Pure logic + a thin CLI.
-// applyVerdicts({ findings, chains, batches, structural })
+// applyVerdicts({ findings, chains, batches, structural, verify_level })
 //   -> { ok, error, error_kind, error_batch_id, findings, chains, gaps, decisions }
 //   decisions: [{ target_type, target_id, outcome, reason }] — auditable log of settled outcomes;
 //     outcome:"rejected" entries (incl. a chain rejected because a member was rejected) drive the
@@ -21,6 +21,9 @@
 //                          canonical id, chain→unknown finding, invalid topology, batch expecting an
 //                          unknown target, overlapping expected_targets).
 // gaps: [{ target_type, target_id, reason }] for expected-but-unverified targets.
+//
+// verify_level (SP10.2, optional; omitted => "high"): which findings MUST have been dispatched, besides
+// chains and their members: "high" = provisional High, "medium" = High and Medium, "all" = every finding.
 //
 // structural (SP10, optional): check-chain-structure's result (structural-check schema). It is NOT a
 // verifier counterexample; it feeds ONE deterministic rule, applied after every finding verdict and
@@ -48,6 +51,13 @@ const SEV_BY_INDEX = ["Info", "Low", "Medium", "High", "Critical"];
 const CONF_INDEX = { "to verify": 0, "likely": 1, "strong static proof": 2 };
 const notIncrease = (origSev, origConf, newSev, newConf) =>
   SEV_INDEX[newSev] <= SEV_INDEX[origSev] && CONF_INDEX[newConf] <= CONF_INDEX[origConf];
+
+// Provisional severities that must be dispatched at each verify_level.
+const VERIFY_SEVERITIES = new Map([
+  ["high", ["High"]],
+  ["medium", ["High", "Medium"]],
+  ["all", ["High", "Medium", "Low", "Info"]]
+]);
 
 // A chain's transitions must form the exact linear path entry -> f0 -> f1 -> ... -> fN,
 // with exactly finding_ids.length transitions. Anything else is a malformed chain.
@@ -194,13 +204,17 @@ function applyStructuralCeiling(outFindings, structural) {
   }
 }
 
-export function applyVerdicts({ findings, chains, batches, structural } = {}) {
+export function applyVerdicts({ findings, chains, batches, structural, verify_level = "high" } = {}) {
   const fail = (error, error_kind, error_batch_id = null) =>
     ({ ok: false, error, error_kind, error_batch_id, findings, chains, gaps: [] });
 
   // Defensive: a malformed orchestrator call yields a structured orchestrator-input error, not a throw.
   if (!Array.isArray(findings) || !Array.isArray(chains) || !Array.isArray(batches))
     return fail("findings, chains, and batches must be arrays", "orchestrator-input");
+
+  const requiredSeverities = VERIFY_SEVERITIES.get(verify_level);
+  if (!requiredSeverities)
+    return fail(`verify_level must be one of ${[...VERIFY_SEVERITIES.keys()].join(", ")}, got: ${verify_level}`, "orchestrator-input");
 
   if (structural !== undefined) {
     const sv = validate("structural-check", structural);
@@ -243,14 +257,14 @@ export function applyVerdicts({ findings, chains, batches, structural } = {}) {
     }
   }
 
-  // Completeness: every chain, every chain member, and every provisional-High finding MUST have
+  // Completeness: every chain, every chain member, and every finding in verify_level's range MUST have
   // been dispatched (appear in some batch's expected_targets). A missing one is an orchestrator bug.
   const required = new Set();
   for (const c of chains) {
     required.add(tkey("chain", c.chain_id));
     for (const id of c.finding_ids) required.add(tkey("finding", id));
   }
-  for (const f of findings) if (f.provisional_severity === "High") required.add(tkey("finding", f.finding_id));
+  for (const f of findings) if (requiredSeverities.includes(f.provisional_severity)) required.add(tkey("finding", f.finding_id));
   for (const k of required) {
     if (!expectedBatchOf.has(k)) return fail(`required target ${k} was not dispatched to any batch`, "orchestrator-input");
   }
@@ -430,19 +444,18 @@ export function applyVerdicts({ findings, chains, batches, structural } = {}) {
 }
 
 // Cache-key digest of an applyVerdicts input. `structural` is part of the input object, so a changed
-// structural result is a cache miss; an absent (or undefined) `structural` is dropped first so the
-// digest is byte-identical to the pre-SP10 one (canonicalize would otherwise serialise the key).
+// structural result is a cache miss, and so is another `verify_level`. Either key is dropped first when
+// undefined, so the digest is byte-identical to the one without it (canonicalize would serialise the key).
 export function verdictsInputDigest(input) {
-  if (input && typeof input === "object" && !Array.isArray(input) && "structural" in input && input.structural === undefined) {
-    const { structural, ...rest } = input;
-    return sha256Hex(canonicalize(rest));
-  }
-  return sha256Hex(canonicalize(input));
+  if (!input || typeof input !== "object" || Array.isArray(input)) return sha256Hex(canonicalize(input));
+  const given = { ...input };
+  for (const k of ["structural", "verify_level"]) if (given[k] === undefined) delete given[k];
+  return sha256Hex(canonicalize(given));
 }
 
 // CLI: node apply-verdicts.mjs --file <input.json> --out <result.json> [--structural <structural.json>]
 //        [--checkpoint-dir <abs>]
-//   input.json: { "findings": [...], "chains": [...], "batches": [...] }
+//   input.json: { "findings": [...], "chains": [...], "batches": [...], "verify_level": "high"|"medium"|"all" }
 //   --structural: check-chain-structure's structural.json, applied as input.structural (and so part of
 //   the cache key); unreadable/unparsable => exit 2, schema-invalid => ok:false orchestrator-input.
 //   exit 0 when result.ok, 1 when !ok (see error_kind/error_batch_id), 2 on usage/IO error.
@@ -482,6 +495,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     }
     input = { ...input, structural };
   }
+
+  // A forgotten level must not pass for a deliberate "high".
+  if (input && typeof input === "object" && input.verify_level === undefined)
+    process.stderr.write("apply-verdicts: verify_level missing from the input, applying \"high\" (pass the level parsed from --verify)\n");
 
   if (checkpointDir) {
     const inputDigest = verdictsInputDigest(input);

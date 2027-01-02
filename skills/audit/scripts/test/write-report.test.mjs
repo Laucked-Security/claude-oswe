@@ -181,3 +181,9 @@ test("multi_file_chain_count is computed, never trusted: a supplied value is ove
 test("multi_file_chain_count with app_graph passed but no chains is 0", () => {
   assert.equal(countFor([], 5), 0);
 });
+
+test("SP10.2: run.verify_level is optional and limited to the three levels", () => {
+  for (const verify_level of ["high", "medium", "all"])
+    assert.equal(validateReport(buildReport({ ...base(), run: { ...run(), verify_level } })).valid, true);
+  assert.equal(validateReport(buildReport({ ...base(), run: { ...run(), verify_level: "low" } })).valid, false);
+});
