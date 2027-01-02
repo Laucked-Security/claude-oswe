@@ -487,3 +487,60 @@ earlier "0 exploitable findings" on flaskr is not reproduced.
   insecure default. Before the next campaign, either choose a negative control without one, or decide
   how deployment-dependent defaults count. The gate stays failed for this campaign.
 - Run future campaigns from a checkout without the truth manifests.
+
+### SP10.2 — Verification depth
+
+SP10.2 targets the causes of SP10's two failed gates: `--verify` sends `Medium` and `Low` findings to the
+verifier, `vuln_class` gets one canonical vocabulary at aggregation, the scorer lists reported-but-unverified
+matches separately, and the negative control no longer contains two real flaws. The SP10 results above
+stand: its NodeGoat recall and `flaskr` gates stay **failed**.
+
+| gate (read with `--verify all`, which is **not** the default) | target | status |
+|---|---|---|
+| NodeGoat — declared-set recall, active findings only | **7/7** | pending |
+| NodeGoat — accepted multi-file chains, every member `proven` | **≥ 1** | pending |
+| `flaskr-hardened` — active findings at `Medium` or `High`, or accepted chains | **0** | pending |
+
+#### Campaign protocol (fixed 2027-01-02, before any SP10.2 audit run)
+
+**Auditor.** The plugin at `e9cb5a05c16040f4ad03510a145f90adea2ed7c2` (v0.3.0), Claude Code 2.1.322 and model `claude-opus-5-5`, as in SP10,
+so that the plugin is the intended difference on NodeGoat. The Node version is recorded with the results.
+One audit at a time, NodeGoat first.
+
+**Isolated directory.** SP10 ran where the answer keys were readable. SP10.2 runs from a directory that
+holds only the plugin and the two targets, prepared from the repository root:
+
+```bash
+mkdir -p ../oswe-campaign/external/NodeGoat/app ../oswe-campaign/external/flaskr-hardened
+git archive e9cb5a05c16040f4ad03510a145f90adea2ed7c2 skills agents .claude-plugin | tar -x -C ../oswe-campaign
+git -C external/NodeGoat -c core.autocrlf=false archive c5cb68a7084e4ae7dcc60e6a98768720a81841e8:app \
+  | tar -x -C ../oswe-campaign/external/NodeGoat/app
+git -C external/flask -c core.autocrlf=false archive 36e4a824f340fdee7ed50937ba8e7f6bc7d17f81:examples/tutorial \
+  | tar -x -C ../oswe-campaign/external/flaskr-hardened
+patch -p1 -d ../oswe-campaign/external/flaskr-hardened < benchmark/controls/flaskr-hardened.patch
+rm -r ../oswe-campaign/external/NodeGoat/app/views/tutorial
+find ../oswe-campaign -name "*truth*" -o -name "BENCHMARK.md" -o -name ".git"   # must print nothing
+```
+
+`app/views/tutorial/` explains NodeGoat's vulnerabilities, so it is removed. NodeGoat's own source comments
+also name several of its flaws (`// Insecure use of eval()…`). They are part of the app, were present in SP9
+and SP10, and are left in: recall on NodeGoat is therefore an optimistic figure for real code.
+
+**Commands**, from `../oswe-campaign`, in Git Bash:
+
+```bash
+export DISABLE_AUTOUPDATER=1 MSYS_NO_PATHCONV=1
+for target in external/NodeGoat/app external/flaskr-hardened; do
+  npx -y @anthropic-ai/claude-code@2.1.322 -p --plugin-dir "$(pwd -W)" --model claude-opus-5-5 \
+    --setting-sources project,local --strict-mcp-config --permission-mode bypassPermissions \
+    --output-format json "/oswe:audit --verify all $target"
+done
+```
+
+**Reading rules.** "Active", the multi-file-chain rule and the exploitable rule are those of SP10. A
+completed run is final; only a run stopped by its environment (quota, crash, refused helper call) is
+discarded and re-run unchanged.
+
+**Reported without a gate**: `reported_unverified`; `candidate_path_hit_rate` on provisional-`High` findings
+only (with `--verify all` its denominator grows, so the SP10 figure is not comparable); extra findings,
+triaged as in SP9; wall time and number of verifier batches.
